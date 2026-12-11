@@ -6,11 +6,13 @@ license = { file = "LICENSE" }
 readme = "README.md"
 requires-python = ">=3.9"
 
-# Deliberately empty, as upstream: every third-party import in this pack
+# Minimal list: every third-party import in this pack
 # (torch, torchaudio, numpy, safetensors, av) is already in ComfyUI's own
 # requirements.txt. Listing them again would let this pack's pins
-# contradict core's on someone else's install.
-dependencies = []
+# contradict core's on someone else's install. imageio-ffmpeg is the one
+# exception: it is imported by nodes_save.py but is NOT in core's
+# requirements.txt, so it must be declared here.
+dependencies = ["imageio-ffmpeg"]
 
 [project.urls]
 # Repository = "https://github.com/magik/magik-timeline"  # set on publish
