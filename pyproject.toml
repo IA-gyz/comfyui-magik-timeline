@@ -18,7 +18,7 @@ dependencies = ["imageio-ffmpeg"]
 # Repository = "https://github.com/magik/magik-timeline"  # set on publish
 
 [tool.comfy]
-PublisherId = "magik"
+PublisherId = "IA-gyz"
 DisplayName = "Magik Timeline"
 Icon = ""
 # the registry lists this as the supported ComfyUI version (core's Model
