@@ -11,6 +11,7 @@ unwired latent output and non-pins input; an inherited mask is
 stripped; pins pass through; the recipe is untouched.
 """
 import copy
+import json
 import os
 import sys
 import unittest
@@ -69,7 +70,7 @@ class Stage1NeedsNoStage2Latent(SplitFixture):
     def test_recipe_is_untouched(self):
         (_, _, pins) = self.split()
         import magik_tl_test.mctx as mctx
-        for rec in mctx.serialize_pins(pins):
+        for rec in json.loads(mctx.serialize_pins(pins)):
             self.assertNotIn("stage_grades", rec)
             self.assertNotIn("stage_frames", rec)
             self.assertEqual(rec["source_kind"], "clip")

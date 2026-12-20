@@ -29,12 +29,15 @@ deliberately did not is mapped in [docs/MAGIK_PORT.md](docs/MAGIK_PORT.md):
 - The Magik roadmap extends the ported stack with dual-resolution (HR/LR)
   pin work: low-resolution pins are explicit pixel-grade encodings (Path C,
   re-encoded from the clip's MP4 through the existing `_prepare_pixel_pin`
-  route), never latent resamples. **Shipped in 0.3.0** as dual-resolution
-  mode: H3 MCtx Apply Pins with `two_stage` on, then H3 MCtx Apply Pins
-  Stage 2 on the upscaled latent; one window feeds both stages — the exact sidecar slice at the stage-2 resolution,
+  route), never latent resamples. **0.3.0** introduced dual-resolution mode;
+  **0.5.0** split it into two nodes — H3 MCtx Apply Pins with `two_stage`
+  on, then H3 MCtx Apply Pins Stage 2 on the upscaled latent — because the
+  one-node form had a graph dependency cycle, so workflows saved against
+  0.3.x/0.4.0 with `target_latent_hr` connected need rewiring. One window
+  feeds both stages — the exact sidecar slice at the stage-2 resolution,
   the pixel-grade re-encode at stage 1, one shared audio slice, per-stage
   conditioning and masks. See the Phase 1 audit report for the boundary
-  decision (rules R1–R7) and `docs/h3-nodes.md` for the node.
+  decision (rules R1–R7) and `docs/h3-nodes.md` for the nodes.
 - **0.3.1** adds the Phase 4 acceptance-experiment harness
   (`phase4_protocol.py` / `phase4_synthetic.py` / `phase4_run.py`, the
   runbook in `docs/MAGIK_PHASE4_ACCEPTANCE.md`) — the runnable form of the
@@ -43,6 +46,8 @@ deliberately did not is mapped in [docs/MAGIK_PORT.md](docs/MAGIK_PORT.md):
 - **0.4.0** closes the roadmap with the one-time workflow migration script
   (`migrate_workflows.py`) and the finalized full regression suite
   (313 unittest tests + 5 frontend `.mjs` scripts).
+- **0.5.0** ships the two-node dual-resolution flow and executes the full
+  suite: 329 unittest tests + 5/5 frontend `.mjs` scripts.
 
 Thanks to chanon and the upstream community — the upstream tutorial video
 ([YouTube](https://youtu.be/kqP09NfJXaQ)) remains the best introduction to
