@@ -45,6 +45,10 @@ const EXPECTED = {
     // test asserts about it is that it loads and its two extensions
     // register (the global extension assertion below).
     "h3_result_preview.js": [],
+    "h3_tl_domain.js": ["canMoveInTime", "checkDims", "cutLanding",
+                        "externalDragKind", "gapBefore", "linkedMeta",
+                        "paintRowBtn", "preloadInto", "resolveArtiusClip",
+                        "resolveFileClip", "seamJoinAt", "tlLoopToast"],
     "h3_tl_restore.js": ["TL_NODE", "RP_NODE_TYPE", "TL_MODE", "TL_TITLE_H",
                          "tlNodeCentre", "tlInside", "tlGroupMatcher",
                          "tlSavedValues", "tlApplyValues", "tlApplyMode",

@@ -7,14 +7,16 @@ import { readFileSync } from "node:fs";
 import { specHandover } from "../web/h3_handover.js";
 
 const SRC = readFileSync(new URL("../web/h3_mctx_ui.js", import.meta.url), "utf8");
-// Increment 3 moved the seam dialogs (tlDeriveSeam among them) to
-// h3_seam_dialogs.js; lift() falls back to that module for names that
-// are no longer in main.
+// Increment 3 moved the seam dialogs to h3_seam_dialogs.js and
+// increment 5a moved the state-free domain helpers to h3_tl_domain.js;
+// lift() falls back to those modules for names no longer in main.
 const SEAM = readFileSync(new URL("../web/h3_seam_dialogs.js", import.meta.url), "utf8");
+const DOMAIN = readFileSync(new URL("../web/h3_tl_domain.js", import.meta.url), "utf8");
 const lift = (name) => {
-    const src = SRC.includes("function " + name + "(") ? SRC : SEAM;
+    const src = [SRC, SEAM, DOMAIN]
+        .find((s) => s.includes("function " + name + "("));
+    assert.ok(src, name + " is gone from the source");
     const at = src.indexOf("function " + name + "(");
-    assert.ok(at >= 0, name + " is gone from the source");
     let depth = 0, i = src.indexOf("{", at);
     for (;; i += 1) {
         if (src[i] === "{") depth += 1;
