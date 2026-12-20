@@ -44,6 +44,12 @@ packs defining `H3Timeline` would silently overwrite each other.
 | `H3TrimPinned`             | `MAGIK_H3TrimPinned`           |
 | `H3VramHeadroom`           | `MAGIK_H3VramHeadroom`         |
 
+`MAGIK_H3MCtxApplyPinsStage2` (added 0.5.0) is Magik-only: it has no
+upstream counterpart, is never referenced by a saved upstream workflow,
+and therefore does not appear in the remap table above -- the migration
+script maps the 19 upstream names and leaves every other class name
+untouched. The pack registers 20 classes in total.
+
 Display names keep their upstream wording with the pack suffix changed:
 `H3 MCtx Timeline (obvpm)` → `H3 MCtx Timeline (magik)`, so the node search
 menu distinguishes the two packs (`_SUFFIX` in `__init__.py`).
@@ -156,9 +162,12 @@ imports — the unittest runner is the supported way in. The `.mjs` tests
 need one dev-time npm dependency (`npm install` once; `package.json` is
 declare-only and not shipped to ComfyUI). On a CUDA-less host the harness
 forces ComfyUI's `--cpu` path before `comfy.model_management` resolves its
-device; on a GPU machine nothing is overridden.
+device; on a GPU machine nothing is overridden. One optional fixture makes
+the suite fully green: a `comfyui-obvpm` clone **next to this repository**
+(the workspace root) — `test_compat`'s real-pack check then runs against
+it instead of skipping.
 
-Port-verification record (this checkout): 257 unittest tests → OK
+Port-verification record (at the 0.2.0 port): 257 unittest tests → OK
 (1 skipped: needs a sibling `comfyui-obvpm` checkout), 5/5 `.mjs` scripts
 pass, `py_compile` clean on all pack + test modules, `node --check` clean
 on all 4 `web/*.js`, all 5 workflow JSONs parse, smoke import registers
@@ -167,7 +176,7 @@ and the kept contracts verified at runtime: `OBVPM_H3_MCTX` /
 `OBVPM_H3_PINS` / `OBVPM_H3_PINSPECS` / `OBVPM_H3_JOINT`, `obvpm_cond_v1`,
 `mctx_v1`.
 
-Full-suite record after Phases 3–5 (this checkout): **313 unittest tests →
+Full-suite record after Phases 3–5 (0.4.0): **313 unittest tests →
 OK** (1 pre-existing skip; 257 port + 28 dual-resolution + 12
 pixel-grade-seam + 13 Phase 4 acceptance + 15 migration), 5/5 `.mjs`
 scripts pass, `py_compile` clean on all pack + test modules, `node --check`
@@ -177,6 +186,20 @@ contracts verified at runtime, and `migrate_workflows.py` verified
 end-to-end against a shipped `workflows/*.json` (prefix-stripped then
 remapped back: identical type list, 848 strings).
 
+Full-suite record at 0.5.0 + frontend extraction (this checkout,
+re-run 2026-12-20): **329 unittest tests → OK** (0 skips: the sibling
+`comfyui-obvpm` fixture is present; without it the real-pack compat
+check skips), 5/5 `.mjs` scripts pass, the web smoke harness
+(`node --import ./tests/web_smoke/register.mjs tests/web_smoke/smoke.mjs`)
+loads every `web/*.js` under bare node and asserts exports + extension
+registration, `py_compile` clean on all pack + test modules, `node --check`
+clean on every `web/*.js`, all 5 workflow JSONs parse, smoke import
+registers 20 `MAGIK_H3*` classes with `(magik)` display names and the
+`./web` directory, the kept wire-type / file-format contracts verified
+at runtime, and `migrate_workflows.py` verified end-to-end (identical
+848-string type list). The frontend extraction map and the remaining
+increments: [MAGIK_FRONTEND_REFACTOR.md](MAGIK_FRONTEND_REFACTOR.md).
+
 ## 5. Phase 3: the dual-resolution Apply Pins (0.3.0)
 
 > **Superseded after 0.4.0.** The one-node form described below (an
@@ -185,7 +208,7 @@ remapped back: identical type list, 848 strings).
 > input of the node that produces stage 1's latent -- a dependency cycle
 > whenever stage 2 starts from stage 1's sampled result. It was replaced by
 > two nodes: `MAGIK_H3MCtxApplyPins` with `two_stage` (stage 1) and
-> `MAGIK_H3MCtxApplyPinsStage2` (see CHANGELOG, *Latest HEAD*, and
+> `MAGIK_H3MCtxApplyPinsStage2` (see CHANGELOG, *0.5.0*, and
 > [h3-nodes.md](h3-nodes.md)). Rules R1-R7 are unchanged; the sections
 > below are kept as the 0.3.0 record.
 
