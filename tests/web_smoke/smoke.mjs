@@ -27,6 +27,7 @@ const WEB = path.resolve(HERE, "../../web");
 
 const EXPECTED = {
     "h3_debug.js": ["DEBUG", "dbg", "TL_DEBUG", "tldbg"],
+    "h3_load_dialog.js": ["tlLoadDialog", "tlAskChoice"],
     "h3_handover.js": ["FRAME_PER_TOKEN", "frameAtLatent", "stepsForFrames",
                        "stepOffsets", "maskProfile", "handoverFrames",
                        "specHandover"],
