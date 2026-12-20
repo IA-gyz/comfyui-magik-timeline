@@ -37,6 +37,9 @@ const EXPECTED = {
     "h3_mctx_ui.js": ["dropWidgetSockets", "themePalette"],
     "h3_player.js": ["LiveClip", "tlPlayerBar"],
     "h3_rp_resolve.js": ["RP_HOPS", "rpWidgetValue"],
+    "h3_seam_dialogs.js": ["tlSeamDialog", "tlAudioSeamDialog",
+                           "tlDetailsRows", "tlSeamCapability",
+                           "tlDeriveSeam"],
     // h3_result_preview.js keeps its internals private; what the smoke
     // test asserts about it is that it loads and its two extensions
     // register (the global extension assertion below).

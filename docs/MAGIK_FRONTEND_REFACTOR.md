@@ -1,6 +1,6 @@
 # Frontend refactor plan — h3_mctx_ui.js
 
-Status: increments 1–2 landed (2026-12-20). This doc is the map and the
+Status: increments 1–3 landed (2026-12-20). This doc is the map and the
 order for the remaining work.
 
 **Rule for every increment: code moves stay verbatim.** This pack is a
@@ -12,12 +12,13 @@ in) keep future upstream merges reviewable.
 
 | File | Lines | Role |
 |---|---|---|
-| `web/h3_mctx_ui.js` | 9,365 | entry point: loader/save UI, dialogs, timeline |
+| `web/h3_mctx_ui.js` | 8,613 | entry point: loader/save UI, dialogs, timeline |
 | `web/h3_result_preview.js` | 1,631 | the H3 MCtx Result Preview + its two extensions *(extracted, inc. 2)* |
 | `web/h3_player.js` | 1,239 | player bar + `LiveClip` |
 | `web/h3_mctx_drop.js` | 333 | drop-resolution helpers + the drop extension |
 | `web/h3_tl_restore.js` | 302 | settings-restore cluster + node/value text helpers *(extracted, inc. 1)* |
 | `web/h3_rp_resolve.js` | 153 | wire-tracing of a widget's value *(extracted, inc. 2)* |
+| `web/h3_seam_dialogs.js` | 776 | seam dialogs + seam derivation *(extracted, inc. 3)* |
 | `web/h3_handover.js` | 107 | handover frame math (pure) |
 | `web/h3_debug.js` | 16 | `DEBUG`/`dbg` + `TL_DEBUG`/`tldbg` *(extracted, inc. 1)* |
 
@@ -40,20 +41,20 @@ Function bodies are not executed by any of these. **A browser session on
 the dev ComfyUI (`.dev-comfyui`) is the final gate before an increment
 ships**: load the timeline workflow and exercise the touched surface.
 
-## h3_mctx_ui.js section map (post increment 2; line numbers ±1 after
-the increment-2 import insertion)
+## h3_mctx_ui.js section map (post increment 3; line numbers ±1 after
+the increment-3 import insertion)
 
 | Lines | Section | Notes |
 |---|---|---|
-| 1–45 | imports, `dropWidgetSockets`, loader constants | |
-| 67–133 | pre-release surface (`SHOW_GUIDED`), `dbg` call, `attachSampler`, `viewRoute`/`viewURL` | |
-| 135–447 | mctx sidecar badge + `registerExtension` (preview) @235 | node DOM, `app` |
-| 448–490 | H3 MCtx Assemble + `registerExtension` (save UI) @465 | `dropWidgetSockets` |
-| 491–1786 | load-settings dialog | `tlProgressBar` 612, `tlSeamDialog` 685 (470), `tlAudioSeamDialog` 1156 (150), `tlDetailsRows` 1307, `tlLoadDialog` 1354 (318), `tlAskChoice` 1673, `tlSavedPinState` 1749 |
-| 1787–2151 | spacebar play/pause | `TL_FPS`, `TL_COLORS`, `TL_ROLE`, `TL_REGISTRY`, `TL_SPACE`; `tlSeamCapability` 2045 |
-| 2152–2718 | cutting | `tlDeriveSeam` 2564 |
-| 2719–2888 | `themePalette` + palette helpers | exported; used by the dialogs |
-| 2889–9365 | `registerExtension`: the timeline node UI @2889 | ~6,480 lines; uses everything above |
+| 1–52 | imports (incl. `h3_seam_dialogs.js`), `dropWidgetSockets`, loader constants | |
+| 74–140 | pre-release surface (`SHOW_GUIDED`), `dbg` call, `attachSampler`, `viewRoute`/`viewURL` | |
+| 142–454 | mctx sidecar badge + `registerExtension` (preview) @243 | node DOM, `app` |
+| 455–497 | H3 MCtx Assemble + `registerExtension` (save UI) @473 | `dropWidgetSockets` |
+| 498–1108 | load-settings dialog | `tlProgressBar` 619, `tlLoadDialog` 677 (318), `tlAskChoice` 996, `tlSavedPinState` 1072; the seam dialogs left for `h3_seam_dialogs.js` (inc. 3) |
+| 1109–1440 | spacebar play/pause | `TL_FPS`, `TL_COLORS`, `TL_ROLE`, `TL_REGISTRY`, `TL_SPACE`; `tlSeamCapability` left for `h3_seam_dialogs.js` (inc. 3) |
+| 1441–1966 | cutting | `tlDeriveSeam` left for `h3_seam_dialogs.js` (inc. 3); the lineage accessors `tlPins`/`tlExtendParent`/`tlPrependChild` stay (exported for the seam module) |
+| 1967–2136 | `themePalette` + palette helpers | exported; used by the dialogs |
+| 2138–8613 | `registerExtension`: the timeline node UI @2138 | ~6,476 lines; uses everything above |
 
 Everything from the old MAGIK_H3ResultPreview banner onward now lives in
 `web/h3_result_preview.js` (the rp* cluster, `buildResultPreview`,
@@ -76,12 +77,25 @@ preview. The import graph stayed one-way — preview → main → rp_resolve —
 with no cycle; the 26 main-file declarations the preview shares are now
 exported.
 
-**Increment 3 — seam dialogs → `web/h3_seam_dialogs.js`** (~700 lines:
-`tlSeamDialog`, `tlAudioSeamDialog`, `tlDetailsRows` + the pure seam
-math `tlDeriveSeam`/`tlSeamCapability`): pre-release surface
-(`SHOW_GUIDED = false`) — dormant code, least traffic. Note
-`tlSeamDialog` now has a second consumer (`h3_result_preview.js`), so
-the new module's exports gain one importer.
+**Landed — increment 3 (2026-12-20):** seam dialogs →
+`web/h3_seam_dialogs.js` (776 lines): `tlSeamDialog`,
+`tlAudioSeamDialog`, `tlDetailsRows` and the pure seam math
+`tlSeamCapability`/`tlDeriveSeam` (`tlDeriveSeam`'s doc comment, which
+had drifted 50 lines away from it, travelled with it);
+`h3_mctx_ui.js` is 8,613 lines. First increment whose import graph is
+NOT one-way: the timeline opens the dialogs and the dialogs render the
+timeline's data, so main imports the five back while the new module
+imports six symbols from main (`TL_ROLE`, `themePalette`,
+`tlExtendParent`, `tlPixelJoin`, `tlPrependChild`, `tlPins` — the last
+gained an `export`). The cycle is benign: every cross-reference sits
+inside a function body that runs long after both modules have evaluated,
+and the module header says so. `h3_result_preview.js` redirects its
+three seam imports to the new module; the three lift-based `.mjs` tests
+(`test_split`, `test_delete_leaves_gap`, `test_move_in_time`) fall back
+to the new module for `tlDeriveSeam`. Audit note: the reference scan's
+`short`/`SHOW_GUIDED` hits are comment-only ("10ms is short enough",
+"stops short of its decode edge"), so `short` is NOT imported by the
+new module.
 
 **Increment 4 — load-settings dialog → `web/h3_load_dialog.js`** (~600
 lines: `tlLoadDialog`, `tlAskChoice`, progress bar): depends on the

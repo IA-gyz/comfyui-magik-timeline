@@ -11,12 +11,12 @@ import { tldbg } from "./h3_debug.js";
 import { RP_HOPS, rpWidgetValue } from "./h3_rp_resolve.js";
 import {
     SHOW_GUIDED, TL_COLORS, TL_FIX_DEFAULTS, TL_FPS, TL_REGISTRY, TL_ROLE,
-    TL_SEAM_NEEDS, TL_SPACE, short, themePalette, tlClipMeta, tlDeriveSeam,
+    TL_SEAM_NEEDS, TL_SPACE, short, themePalette, tlClipMeta,
     tlExtendParent, tlFormatSeamOpts, tlFramesCache, tlMetaCache, tlNoSelect,
     tlOnProgress, tlPanWithMiddleButton, tlPixelJoin, tlPrependChild,
-    tlProgressBar, tlSeamCapability, tlSeamDialog, tlSelectable, tlTakePart,
-    tlWheelToCanvas,
+    tlProgressBar, tlSelectable, tlTakePart, tlWheelToCanvas,
 } from "./h3_mctx_ui.js";
+import { tlDeriveSeam, tlSeamCapability, tlSeamDialog } from "./h3_seam_dialogs.js";
 
 // ================= MAGIK_H3ResultPreview: mini lineage timeline =============
 // A run finishes -> the Python node returns {clip, parent, relation,

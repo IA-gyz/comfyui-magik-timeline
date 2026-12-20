@@ -8,15 +8,20 @@ import { readFileSync } from "node:fs";
 import { specHandover } from "../web/h3_handover.js";
 
 const SRC = readFileSync(new URL("../web/h3_mctx_ui.js", import.meta.url), "utf8");
+// Increment 3 moved the seam dialogs (tlDeriveSeam among them) to
+// h3_seam_dialogs.js; lift() falls back to that module for names that
+// are no longer in main.
+const SEAM = readFileSync(new URL("../web/h3_seam_dialogs.js", import.meta.url), "utf8");
 const lift = (name) => {
-    const at = SRC.indexOf("function " + name + "(");
+    const src = SRC.includes("function " + name + "(") ? SRC : SEAM;
+    const at = src.indexOf("function " + name + "(");
     assert.ok(at >= 0, name + " is gone from the source");
-    let depth = 0, i = SRC.indexOf("{", at);
+    let depth = 0, i = src.indexOf("{", at);
     for (;; i += 1) {
-        if (SRC[i] === "{") depth += 1;
-        if (SRC[i] === "}" && --depth === 0) break;
+        if (src[i] === "{") depth += 1;
+        if (src[i] === "}" && --depth === 0) break;
     }
-    return SRC.slice(at, i + 1);
+    return src.slice(at, i + 1);
 };
 const liftConst = (name) => {
     const at = SRC.indexOf("\nconst " + name + " =");
