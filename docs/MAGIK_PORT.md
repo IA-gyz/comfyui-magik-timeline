@@ -200,6 +200,11 @@ at runtime, and `migrate_workflows.py` verified end-to-end (identical
 848-string type list). The frontend extraction map and the remaining
 increments: [MAGIK_FRONTEND_REFACTOR.md](MAGIK_FRONTEND_REFACTOR.md).
 
+Full-suite record at 0.5.1 (re-run 2026-12-20, after extraction
+increments 1–5b): **329 unittest tests → OK** (0 skips), 5/5 `.mjs`
+scripts pass, web smoke harness green (11 modules, 6 extensions) — the
+extraction is behaviour-preserving; CHANGELOG 0.5.1.
+
 ## 5. Phase 3: the dual-resolution Apply Pins (0.3.0)
 
 > **Superseded after 0.4.0.** The one-node form described below (an
