@@ -2,8 +2,9 @@
 
 This is the experiment the audit (ch. 11.7) makes the conditional
 boundary of the dual-resolution design: it decides whether the Path C
-pixel-grade LR pin (the 0.3.0 default) clears the seam-quality bar, and
-so whether the boundary stays as shipped or needs Path B (decode --
+pixel-grade LR pin -- the only built path since 0.3.0, wired as the
+two-node ``two_stage`` flow since 0.5.0 -- clears the seam-quality bar,
+and so whether the boundary stays as shipped or needs Path B (decode --
 resize -- re-encode) as a new ``latent-resample`` grade level.
 
 The protocol is code, not prose. ``phase4_protocol.py`` carries the
@@ -18,7 +19,7 @@ the numbers is the code.
 
 | Outcome | Consequence |
 | --- | --- |
-| **PASS** (test arm clears both axes) | The dual-resolution boundary stays as shipped in 0.3.0. Path B (``lr_encode_source: latents``) remains selectable-but-refuses. Path A stays rejected. |
+| **PASS** (test arm clears both axes) | The dual-resolution boundary stays as shipped in 0.5.0: Path C via the ``two_stage`` route. Path B stays unbuilt -- the 0.3.x ``lr_encode_source`` enum was removed at 0.5.0, so there is no dormant option. Path A stays rejected. |
 | **FAIL on seam axis** (test arm verdict worse band than control, or test arm not seamless) | Path C regressed the seam. Build Path B (decode -- resize -- re-encode) as a new ``latent-resample`` grade level, behind an explicit experimental flag, and re-run Phase 4 with a ``test_path_b`` arm added. |
 | **FAIL on drift axis** (test arm did not reduce composition drift by at least ``DRIFT_REDUCTION_MIN``) | Path C did not buy the composition-drift reduction it exists to buy. Same consequence: build Path B and re-run. |
 | **FAIL on both axes** | Path C is the wrong shape. Revisit the audit's ch. 11.4-11.6 before building anything; a Path B that also fails both axes would mean the dual-resolution premise itself needs re-examining. |
@@ -200,13 +201,15 @@ the qualitative fields and the ``notes`` per take.
 
 ## 5. If Path C fails
 
-1. Do NOT delete Path C. It stays as the 0.3.0 default behind the
-   ``lr_encode_source: file`` enum; a real failure is a regression to
-   fix, not a revert.
-2. Build Path B (``lr_encode_source: latents``): decode the sidecar's
-   HR slice, resize to the stage-1 resolution, re-encode through the
-   video VAE. Land it behind an explicit experimental flag
-   (``MAGIK_H3_ALLOW_PATH_B=1``) so it cannot ship as a silent default.
+1. Do NOT delete Path C. It stays as the only built path (the
+   ``two_stage`` route); a real failure is a regression to fix, not a
+   revert.
+2. Build Path B as new code -- the 0.3.x ``lr_encode_source`` enum was
+   removed at 0.5.0 because Path B never ran, so there is no dormant
+   option to re-enable: decode the sidecar's HR slice, resize to the
+   stage-1 resolution, re-encode through the video VAE. Land it behind
+   an explicit experimental switch and the ``MAGIK_H3_ALLOW_PATH_B=1``
+   flag so it cannot ship as a silent default.
 3. Add a ``test_path_b`` arm to ``phase4_protocol.ARMS`` and re-run
    Phase 4 with all three arms (control, test_path_c, test_path_b).
    Path B must clear the same two-axis acceptance Path C failed.
@@ -217,9 +220,9 @@ the qualitative fields and the ``notes`` per take.
 
 ## 6. If Path C passes
 
-The boundary stays as shipped in 0.3.0. The ``lr_encode_source:
-latents`` enum option stays selectable-but-refuses (the refusal
-message names Phase 4 as the gate). Path A stays rejected. Close the
+The boundary stays as shipped in 0.5.0: Path C via ``two_stage`` is the
+only path, and there is no ``lr_encode_source`` enum left to keep
+refusing (removed at 0.5.0). Path A stays rejected. Close the
 experiment and record the result JSON in the release notes.
 
 ## 7. Where to read what
