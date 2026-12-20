@@ -1,6 +1,6 @@
 # Frontend refactor plan — h3_mctx_ui.js
 
-Status: increment 1 landed (2026-12-20). This doc is the map and the
+Status: increments 1–2 landed (2026-12-20). This doc is the map and the
 order for the remaining work.
 
 **Rule for every increment: code moves stay verbatim.** This pack is a
@@ -12,12 +12,14 @@ in) keep future upstream merges reviewable.
 
 | File | Lines | Role |
 |---|---|---|
-| `web/h3_mctx_ui.js` | 11,124 | entry point: loader/save UI, dialogs, timeline, result preview |
+| `web/h3_mctx_ui.js` | 9,365 | entry point: loader/save UI, dialogs, timeline |
+| `web/h3_result_preview.js` | 1,631 | the H3 MCtx Result Preview + its two extensions *(extracted, inc. 2)* |
 | `web/h3_player.js` | 1,239 | player bar + `LiveClip` |
 | `web/h3_mctx_drop.js` | 333 | drop-resolution helpers + the drop extension |
-| `web/h3_tl_restore.js` | 302 | settings-restore cluster + node/value text helpers *(extracted)* |
+| `web/h3_tl_restore.js` | 302 | settings-restore cluster + node/value text helpers *(extracted, inc. 1)* |
+| `web/h3_rp_resolve.js` | 153 | wire-tracing of a widget's value *(extracted, inc. 2)* |
 | `web/h3_handover.js` | 107 | handover frame math (pure) |
-| `web/h3_debug.js` | 16 | `DEBUG`/`dbg` + `TL_DEBUG`/`tldbg` *(extracted)* |
+| `web/h3_debug.js` | 16 | `DEBUG`/`dbg` + `TL_DEBUG`/`tldbg` *(extracted, inc. 1)* |
 
 ## Verification per increment (all runnable without a browser)
 
@@ -38,7 +40,8 @@ Function bodies are not executed by any of these. **A browser session on
 the dev ComfyUI (`.dev-comfyui`) is the final gate before an increment
 ships**: load the timeline workflow and exercise the touched surface.
 
-## h3_mctx_ui.js section map (post increment 1)
+## h3_mctx_ui.js section map (post increment 2; line numbers ±1 after
+the increment-2 import insertion)
 
 | Lines | Section | Notes |
 |---|---|---|
@@ -51,28 +54,42 @@ ships**: load the timeline workflow and exercise the touched surface.
 | 2152–2718 | cutting | `tlDeriveSeam` 2564 |
 | 2719–2888 | `themePalette` + palette helpers | exported; used by the dialogs |
 | 2889–9365 | `registerExtension`: the timeline node UI @2889 | ~6,480 lines; uses everything above |
-| 9366–9989 | result preview helpers | `rpStore` 9407, `rpResolveOutput` 9549, `rpQueueOwns` 9855, `RP_LIVE`; `registerExtension` @9927 and @9956 |
-| 9990–11123 | `buildResultPreview` (1,134) | called from the @9927 registration |
 
-## Proposed remaining increments, in order
+Everything from the old MAGIK_H3ResultPreview banner onward now lives in
+`web/h3_result_preview.js` (the rp* cluster, `buildResultPreview`,
+`RP_LIVE`, extensions `magik.h3_mctx_result` and
+`magik.h3_apply_socket_order`) and `web/h3_rp_resolve.js`.
 
-1. **Result preview cluster → `web/h3_result_preview.js`** (~2,300
-   lines incl. its two `registerExtension` blocks): the `rp*` functions,
-   `RP_LIVE`, `buildResultPreview`. It talks to the timeline through
-   `TL_REGISTRY` and handover specs — those stay in the main file and
-   are imported one-way; verify the timeline's "+ add to timeline" path
-   is event-based (not an import back) before drawing the boundary.
-2. **Seam dialogs → `web/h3_seam_dialogs.js`** (~700 lines:
-   `tlSeamDialog`, `tlAudioSeamDialog`, `tlDetailsRows` + the pure seam
-   math `tlDeriveSeam`/`tlSeamCapability`): pre-release surface
-   (`SHOW_GUIDED = false`) — dormant code, least traffic, safest second
-   candidate.
-3. **Load-settings dialog → `web/h3_load_dialog.js`** (~600 lines:
-   `tlLoadDialog`, `tlAskChoice`, progress bar): depends on the restore
-   module (already extracted) and `themePalette`.
-4. **The timeline `registerExtension` block (~6,480 lines) is NOT a
-   file split.** It is internal surgery: the `onNodeCreated` builder and
-   its closures must be broken into named functions before any module
-   boundary can be drawn around them. Own supervised project, browser
-   verification at every step; the one part of this file where a
-   mechanical move is not enough.
+## Increments
+
+**Landed — increment 1 (2026-12-20):** `web/h3_debug.js` +
+`web/h3_tl_restore.js` out of `h3_mctx_ui.js` (−301 lines).
+
+**Landed — increment 2 (2026-12-20):** result-preview cluster →
+`web/h3_result_preview.js` (1,631 lines incl. its two extensions) and
+`web/h3_rp_resolve.js` (153 lines); `h3_mctx_ui.js` is 9,365 lines.
+Deviation from the original plan: the boundary analysis found
+`rpWidgetValue` called from the Timeline section (the timeline reads
+save nodes' widgets through it), so the wire-tracing subsection became
+its own module shared by both files instead of riding along with the
+preview. The import graph stayed one-way — preview → main → rp_resolve —
+with no cycle; the 26 main-file declarations the preview shares are now
+exported.
+
+**Increment 3 — seam dialogs → `web/h3_seam_dialogs.js`** (~700 lines:
+`tlSeamDialog`, `tlAudioSeamDialog`, `tlDetailsRows` + the pure seam
+math `tlDeriveSeam`/`tlSeamCapability`): pre-release surface
+(`SHOW_GUIDED = false`) — dormant code, least traffic. Note
+`tlSeamDialog` now has a second consumer (`h3_result_preview.js`), so
+the new module's exports gain one importer.
+
+**Increment 4 — load-settings dialog → `web/h3_load_dialog.js`** (~600
+lines: `tlLoadDialog`, `tlAskChoice`, progress bar): depends on the
+restore module (already extracted) and `themePalette`.
+
+**Increment 5 (final) — the timeline `registerExtension` block
+(~6,480 lines) is NOT a file split.** It is internal surgery: the
+`onNodeCreated` builder and its closures must be broken into named
+functions before any module boundary can be drawn around them. Own
+supervised project, browser verification at every step; the one part of
+this file where a mechanical move is not enough.

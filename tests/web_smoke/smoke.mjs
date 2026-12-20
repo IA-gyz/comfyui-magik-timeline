@@ -36,6 +36,11 @@ const EXPECTED = {
                         "artiusRelativePath", "isArtiusVideo"],
     "h3_mctx_ui.js": ["dropWidgetSockets", "themePalette"],
     "h3_player.js": ["LiveClip", "tlPlayerBar"],
+    "h3_rp_resolve.js": ["RP_HOPS", "rpWidgetValue"],
+    // h3_result_preview.js keeps its internals private; what the smoke
+    // test asserts about it is that it loads and its two extensions
+    // register (the global extension assertion below).
+    "h3_result_preview.js": [],
     "h3_tl_restore.js": ["TL_NODE", "RP_NODE_TYPE", "TL_MODE", "TL_TITLE_H",
                          "tlNodeCentre", "tlInside", "tlGroupMatcher",
                          "tlSavedValues", "tlApplyValues", "tlApplyMode",
