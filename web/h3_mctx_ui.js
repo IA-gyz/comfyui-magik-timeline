@@ -1777,33 +1777,34 @@ app.registerExtension({
         };
 
         function buildTimeline(node, result) {
-            const seqWidget = node.widgets?.find(
+            const S = {};
+            S.seqWidget = node.widgets?.find(
                 (w) => w.name === "sequence");
-            if (!seqWidget) {
+            if (!S.seqWidget) {
                 tldbg("node", node.id, "has no 'sequence' widget; widgets:",
                       node.widgets?.map((w) => w.name));
                 return result;
             }
             tldbg("building timeline widget on node", node.id);
 
-            const container = document.createElement("div");
-            Object.assign(container.style, {
+            S.container = document.createElement("div");
+            Object.assign(S.container.style, {
                 display: "flex", flexDirection: "column", gap: "6px",
                 font: "12px sans-serif", overflow: "hidden",
                 position: "relative",
             });
 
             // ---- header: clip picker + preview control ----------------
-            const header = document.createElement("div");
-            Object.assign(header.style,
+            S.header = document.createElement("div");
+            Object.assign(S.header.style,
                 { display: "flex", gap: "6px", alignItems: "center" });
-            const picker = document.createElement("select");
-            Object.assign(picker.style, {
+            S.picker = document.createElement("select");
+            Object.assign(S.picker.style, {
                 flex: "1", minWidth: "0", background: "#2a2e36",
                 color: "#e8eaee", border: "1px solid #3a3f48",
                 borderRadius: "4px", padding: "2px 4px",
             });
-            const mkBtn = (label, title) => {
+            S.mkBtn = (label, title) => {
                 const b = document.createElement("button");
                 b.textContent = label;
                 b.title = title;
@@ -1819,38 +1820,38 @@ app.registerExtension({
                 });
                 return b;
             };
-            const addBtn = mkBtn("+ add",
+            S.addBtn = S.mkBtn("+ add",
                 "Add a clip to the end of the timeline (opens a menu)");
-            const editBtn = mkBtn("✎",
+            S.editBtn = S.mkBtn("✎",
                 "Edit the sequence as text (one clip per line; '# ' "
                 + "comments; ' @ N' forces a clip to enter at frame N)");
-            const quickBtn = mkBtn("▶ quick",
+            S.quickBtn = S.mkBtn("▶ quick",
                 "Instant per-clip preview (near-gapless hops)");
-            const fullBtn = mkBtn("▶ full",
+            S.fullBtn = S.mkBtn("▶ full",
                 "Build the real cut into a temp file and play it "
                 + "seamlessly -- identical content to the export");
-            quickBtn.style.minWidth = "90px";
-            fullBtn.style.minWidth = "90px";
+            S.quickBtn.style.minWidth = "90px";
+            S.fullBtn.style.minWidth = "90px";
             // View controls. They change nothing about the cut, so
             // they sit apart from the editing buttons; zoom is what you
             // reach for now that blocks have no minimum width.
-            const zoomOutBtn = mkBtn("−",
+            S.zoomOutBtn = S.mkBtn("−",
                 "Zoom out (or wheel over the ruler)");
-            const zoomInBtn = mkBtn("+",
+            S.zoomInBtn = S.mkBtn("+",
                 "Zoom in (or wheel over the ruler)");
-            const fitBtn = mkBtn("fit",
+            S.fitBtn = S.mkBtn("fit",
                 "Set the scale so the whole sequence fits, once. It "
                 + "stays there afterwards -- editing does not re-fit.");
-            for (const b of [zoomOutBtn, zoomInBtn]) {
+            for (const b of [S.zoomOutBtn, S.zoomInBtn]) {
                 b.style.padding = "2px 7px";
                 b.style.font = "13px/18px sans-serif";
             }
-            const exportBtn = mkBtn("export",
+            S.exportBtn = S.mkBtn("export",
                 "Write the current cut to the output folder under "
                 + "filename_prefix (byte-identical to the full preview; "
                 + "rebuilds first if the preview is stale)");
-            const stateChip = document.createElement("span");
-            Object.assign(stateChip.style, {
+            S.stateChip = document.createElement("span");
+            Object.assign(S.stateChip.style, {
                 font: "12px sans-serif", color: "#9aa1ac",
                 whiteSpace: "nowrap",
             });
@@ -1862,14 +1863,14 @@ app.registerExtension({
             // so it rides the toolbar rather than sitting among the
             // node's setup widgets (the widget itself stays declared and
             // hidden -- widgets_values is positional).
-            const snapWidget = node.widgets?.find(
+            S.snapWidget = node.widgets?.find(
                 (w) => w.name === "snap_cuts_to_grid");
-            if (snapWidget) {
-                snapWidget.hidden = true;
-                (snapWidget.options ??= {}).hidden = true;
+            if (S.snapWidget) {
+                S.snapWidget.hidden = true;
+                (S.snapWidget.options ??= {}).hidden = true;
             }
-            const snapBtn = mkBtn("snap cuts", "");
-            function snapOn() { return snapWidget?.value !== false; }
+            S.snapBtn = S.mkBtn("snap cuts", "");
+            function snapOn() { return S.snapWidget?.value !== false; }
             function paintSnap() {
                 const on = snapOn();
                 // Worn like the prepend/extend toggles: filled when on,
@@ -1877,10 +1878,10 @@ app.registerExtension({
                 // than through PAL, which is declared further down and
                 // would be in its temporal dead zone at build time.
                 const P = themePalette();
-                snapBtn.style.background = on ? TL_ROLE.extend.bg : P.rest;
-                snapBtn.style.borderColor = on ? "transparent" : P.edge;
-                snapBtn.style.color = on ? "#fff" : P.text;
-                snapBtn.title = on
+                S.snapBtn.style.background = on ? TL_ROLE.extend.bg : P.rest;
+                S.snapBtn.style.borderColor = on ? "transparent" : P.edge;
+                S.snapBtn.style.color = on ? "#fff" : P.text;
+                S.snapBtn.title = on
                     ? "Cuts snap to H3's 17-frame latent grid (~0.7s "
                       + "steps), so extending or prepending from a cut is "
                       + "always exact. Click for frame-accurate cuts."
@@ -1888,14 +1889,14 @@ app.registerExtension({
                       + "off-grid cut is shifted to the nearest "
                       + "latent-grade frame. Click to snap instead.";
             }
-            snapBtn.addEventListener("mouseenter", () => {
-                snapBtn.style.background = snapOn()
+            S.snapBtn.addEventListener("mouseenter", () => {
+                S.snapBtn.style.background = snapOn()
                     ? TL_ROLE.extend.hover : "rgba(127,127,127,0.3)";
             });
-            snapBtn.addEventListener("mouseleave", paintSnap);
-            snapBtn.addEventListener("click", () => {
-                if (!snapWidget) return;
-                snapWidget.value = !snapOn();
+            S.snapBtn.addEventListener("mouseleave", paintSnap);
+            S.snapBtn.addEventListener("click", () => {
+                if (!S.snapWidget) return;
+                S.snapWidget.value = !snapOn();
                 paintSnap();
                 node.setDirtyCanvas?.(true, true);
                 void refresh();     // the cut ticks follow the mode
@@ -1911,9 +1912,9 @@ app.registerExtension({
             // so the readout shows the frames that will actually be
             // emitted and the steppers move a whole rung at a time.
             // Mirrors MAGIK_H3Timeline._run_length; the node is authoritative.
-            const RUN_LADDER = 17, RUN_BASE = 5;
-            const AV_STEP = 51, AV_BASE = 39;
-            const durWidget = node.widgets?.find(
+            S.RUN_LADDER = 17, RUN_BASE = 5;
+            S.AV_STEP = 51, AV_BASE = 39;
+            S.durWidget = node.widgets?.find(
                 (w) => w.name === "duration_seconds");
             // `st` defaults to the stored pin; the gap fit asks about a
             // pin that is being armed, before it is the stored one
@@ -1923,17 +1924,17 @@ app.registerExtension({
                     ? arriveModeOf(st) : pinModeOf(st);
                 return pinModeMasks(arriving) || pinModeMasks(pinModeOf(st));
             }
-            function durFrames(secs = durWidget?.value ?? 8, st = pinState()) {
+            function durFrames(secs = S.durWidget?.value ?? 8, st = pinState()) {
                 const want = Math.max(1, Number(secs) || 0) * TL_FPS;
                 if (durMasks(st)) {
                     const lo = AV_BASE + Math.max(0, Math.floor(
-                        (want - AV_BASE) / AV_STEP)) * AV_STEP;
+                        (want - AV_BASE) / S.AV_STEP)) * S.AV_STEP;
                     return want <= AV_BASE ? AV_BASE
-                        : (want - lo) * 2 < AV_STEP ? lo : lo + AV_STEP;
+                        : (want - lo) * 2 < S.AV_STEP ? lo : lo + S.AV_STEP;
                 }
                 const n = Math.max(RUN_BASE, Math.round(want));
-                const lo = n - ((n - RUN_BASE) % RUN_LADDER);
-                return (n - lo) * 2 < RUN_LADDER ? lo : lo + RUN_LADDER;
+                const lo = n - ((n - RUN_BASE) % S.RUN_LADDER);
+                return (n - lo) * 2 < S.RUN_LADDER ? lo : lo + S.RUN_LADDER;
             }
             // duration_seconds is a REAL widget, so it can be typed on the
             // node's face or driven by a wire. This box is a second view
@@ -1957,12 +1958,12 @@ app.registerExtension({
                     }
                     return null;
                 }
-                return Number(durWidget?.value ?? 8);
+                return Number(S.durWidget?.value ?? 8);
             }
-            const durIn = document.createElement("input");
-            durIn.type = "text";
-            durIn.inputMode = "decimal";
-            Object.assign(durIn.style, {
+            S.durIn = document.createElement("input");
+            S.durIn.type = "text";
+            S.durIn.inputMode = "decimal";
+            Object.assign(S.durIn.style, {
                 width: "48px", flexShrink: "0", textAlign: "right",
                 borderRadius: "4px", borderStyle: "solid",
                 borderWidth: "1px",
@@ -1973,8 +1974,8 @@ app.registerExtension({
             // further down and would be in its temporal dead zone at
             // build time (same reason snapBtn reads themePalette()).
             // Painting them also keeps the box theme-live.
-            const durOut = document.createElement("span");
-            Object.assign(durOut.style, {
+            S.durOut = document.createElement("span");
+            Object.assign(S.durOut.style, {
                 flexShrink: "0", whiteSpace: "nowrap",
                 font: "11px/16px sans-serif",
             });
@@ -2007,19 +2008,19 @@ app.registerExtension({
                 return { win, head, tail, tailWin, runway, st,
                          kept: f - head - tail };
             }
-            const secTxt = (fr) => (fr / TL_FPS).toFixed(2) + "s";
+            S.secTxt = (fr) => (fr / TL_FPS).toFixed(2) + "s";
             // below this much KEPT footage the readout warns: a run that
             // pins both ends and keeps under three seconds is a
             // window-and-a-bit of scaffolding around very little
-            const DUR_SHORT_FRAMES = 3 * TL_FPS;
-            const DUR_WARN = "#e09a2b";      // amber, legible on both grounds
+            S.DUR_SHORT_FRAMES = 3 * TL_FPS;
+            S.DUR_WARN = "#e09a2b";      // amber, legible on both grounds
             // The hover: what the run is made of, laid out on ITS OWN
             // timeline. The question this answers is a prompting one --
             // the prompt describes the whole generated run, pinned
             // scaffolding included, but only the kept span reaches the
             // timeline, so you need both spans and where they sit.
             function durBreakdown(f, secs, wired, masks, plan) {
-                const span = (a, b) => secTxt(a) + "-" + secTxt(b);
+                const span = (a, b) => S.secTxt(a) + "-" + S.secTxt(b);
                 const L = [];
                 L.push((wired ? "Driven by a wire: " : "Asked ")
                        + Number(secs).toFixed(2) + "s -> generates "
@@ -2055,15 +2056,15 @@ app.registerExtension({
                     L.push("");
                     L.push("KEPT: " + span(plan.head, f - plan.tail)
                            + " = " + plan.kept + "f ("
-                           + secTxt(plan.kept) + "). That is the clip this "
+                           + S.secTxt(plan.kept) + "). That is the clip this "
                            + "run adds to the timeline.");
                     if (plan.kept <= 0) {
                         L.push("!! The pins leave nothing -- lengthen the "
                                + "run or shrink the window.");
-                    } else if (plan.kept < DUR_SHORT_FRAMES) {
-                        L.push("!! Only " + secTxt(plan.kept) + " of new "
+                    } else if (plan.kept < S.DUR_SHORT_FRAMES) {
+                        L.push("!! Only " + S.secTxt(plan.kept) + " of new "
                                + "footage survives the pins (under "
-                               + (DUR_SHORT_FRAMES / TL_FPS) + "s). A "
+                               + (S.DUR_SHORT_FRAMES / TL_FPS) + "s). A "
                                + "bridge or loop pins BOTH ends, so a short "
                                + "run is mostly scaffolding -- lengthen the "
                                + "run or shrink the window.");
@@ -2074,7 +2075,7 @@ app.registerExtension({
                            + "the pinned frames as context and generates "
                            + "across all of it. Action you want in the "
                            + "kept span should be described as happening "
-                           + "after the first " + secTxt(plan.head) + ".");
+                           + "after the first " + S.secTxt(plan.head) + ".");
                 }
                 L.push("");
                 L.push(masks
@@ -2089,7 +2090,7 @@ app.registerExtension({
                 return L.join("\n");
             }
             function paintDur() {
-                if (!durWidget) return;
+                if (!S.durWidget) return;
                 const secs = durSeconds();
                 const wired = durWired();
                 const f = secs == null ? null : durFrames(secs);
@@ -2098,17 +2099,17 @@ app.registerExtension({
                 // WIRED: no box at all. An input you cannot type into is
                 // a control that lies about being one, so the whole
                 // thing becomes static text and the row gets shorter.
-                durIn.style.display = wired ? "none" : "";
-                if (!wired && document.activeElement !== durIn) {
-                    durIn.value = secs == null ? "" : String(
+                S.durIn.style.display = wired ? "none" : "";
+                if (!wired && document.activeElement !== S.durIn) {
+                    S.durIn.value = secs == null ? "" : String(
                         Number(secs.toFixed(3)));
                 }
-                durIn.disabled = wired;
+                S.durIn.disabled = wired;
                 // the same surface the dropdowns beside it wear
-                durIn.style.background = P.rest;
-                durIn.style.color = P.text;
-                durIn.style.borderColor = P.edge;
-                durIn.title =
+                S.durIn.style.background = P.rest;
+                S.durIn.style.color = P.text;
+                S.durIn.style.borderColor = P.edge;
+                S.durIn.title =
                     "How long the NEXT run should be, in seconds. The "
                     + "frame count beside it is what the `length` output "
                     + "will actually emit: runs live on a grid, so this "
@@ -2119,23 +2120,23 @@ app.registerExtension({
                 // timeline is a fraction of what was asked. Say so where
                 // the length is set, not after the run.
                 const short = !!(plan && (plan.head || plan.tail)
-                                 && plan.kept < DUR_SHORT_FRAMES);
+                                 && plan.kept < S.DUR_SHORT_FRAMES);
                 const snapped = f == null ? null
                     : (f / TL_FPS).toFixed(2) + "s · " + f + "f"
                       // the length that ends up on the timeline, when a
                       // pin makes it differ from the length generated
                       + (plan && (plan.head || plan.tail)
-                         ? " · keeps " + secTxt(plan.kept)
+                         ? " · keeps " + S.secTxt(plan.kept)
                            + (short ? " ⚠" : "") : "");
-                durOut.textContent = wired
+                S.durOut.textContent = wired
                     ? (secs == null ? "(driven)"
                        : Number(secs.toFixed(3)) + "s → " + snapped)
                     : (snapped == null ? "s → (driven)" : "s → " + snapped);
-                durOut.style.color = f == null ? P.sub
-                    : short ? DUR_WARN
+                S.durOut.style.color = f == null ? P.sub
+                    : short ? S.DUR_WARN
                     : (masks ? P.text : P.sub);
-                durOut.style.fontWeight = short ? "600" : "";
-                durOut.title = f == null
+                S.durOut.style.fontWeight = short ? "600" : "";
+                S.durOut.title = f == null
                     ? "The wired value cannot be read from here, so the "
                       + "snapped length is only known at run time."
                     : durBreakdown(f, secs, wired, masks, plan);
@@ -2148,33 +2149,33 @@ app.registerExtension({
                 });
             }
             function commitDur() {
-                if (!durWidget || durWired()) return;
-                const v = parseFloat(durIn.value);
+                if (!S.durWidget || durWired()) return;
+                const v = parseFloat(S.durIn.value);
                 if (isFinite(v) && v > 0) {
-                    durWidget.value = Math.min(150, Math.max(0.2, v));
+                    S.durWidget.value = Math.min(150, Math.max(0.2, v));
                 }
                 paintDur();
                 node.setDirtyCanvas?.(true, true);
             }
-            durIn.addEventListener("change", commitDur);
-            durIn.addEventListener("blur", commitDur);
-            durIn.addEventListener("keydown", (ev) => {
+            S.durIn.addEventListener("change", commitDur);
+            S.durIn.addEventListener("blur", commitDur);
+            S.durIn.addEventListener("keydown", (ev) => {
                 ev.stopPropagation();      // the canvas eats keys otherwise
-                if (ev.key === "Enter") durIn.blur();
+                if (ev.key === "Enter") S.durIn.blur();
             });
-            durIn.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+            S.durIn.addEventListener("pointerdown", (ev) => ev.stopPropagation());
             // One element so renderNextRun can place both halves after
             // the role pill with a single append, and neither can be
             // separated from the other by a reflow.
-            const durWrap = document.createElement("span");
-            Object.assign(durWrap.style, {
+            S.durWrap = document.createElement("span");
+            Object.assign(S.durWrap.style, {
                 display: "inline-flex", alignItems: "center", gap: "3px",
                 flexShrink: "0",
             });
-            durWrap.append(durIn, durOut);
-            if (durWidget) {
-                const durCb = durWidget.callback;
-                durWidget.callback = function (...args) {
+            S.durWrap.append(S.durIn, S.durOut);
+            if (S.durWidget) {
+                const durCb = S.durWidget.callback;
+                S.durWidget.callback = function (...args) {
                     const r = durCb?.apply(this, args);
                     paintDur();
                     return r;
@@ -2193,18 +2194,18 @@ app.registerExtension({
             // The poll re-paints only when the traced value actually
             // changed, so a wired-but-static graph costs one short walk
             // (RP_HOPS deep) every 400ms and no DOM work at all.
-            const onConn = node.onConnectionsChange;
+            S.onConn = node.onConnectionsChange;
             node.onConnectionsChange = function (...args) {
-                const r = onConn?.apply(this, args);
+                const r = S.onConn?.apply(this, args);
                 paintDur();
                 return r;
             };
-            let lastDriven = null;
-            const durPoll = setInterval(() => {
-                if (!durWidget || !durWired()) return;
+            S.lastDriven = null;
+            S.durPoll = setInterval(() => {
+                if (!S.durWidget || !durWired()) return;
                 const v = String(durSeconds());
-                if (v === lastDriven) return;
-                lastDriven = v;
+                if (v === S.lastDriven) return;
+                S.lastDriven = v;
                 paintDur();
             }, 400);
             // NOT painted here: durMasks() reads pinState(), whose
@@ -2219,37 +2220,37 @@ app.registerExtension({
             // per-cut controls, and on the node they crowded out the
             // widgets people actually reach for. The widgets stay
             // DECLARED and hidden -- widgets_values is positional.
-            const SEAM_WIDGETS = [
+            S.SEAM_WIDGETS = [
                 "level_lock", "level_lock_frames", "level_lock_flicker",
                 "crossfade", "crossfade_frames", "audio_declick",
                 "level_lock_local",
             ];
-            for (const name of SEAM_WIDGETS) {
+            for (const name of S.SEAM_WIDGETS) {
                 const w = node.widgets?.find((x) => x.name === name);
                 if (!w) continue;
                 w.hidden = true;
                 (w.options ??= {}).hidden = true;
             }
-            const seamBtn = mkBtn("⚙ audio",
+            S.seamBtn = S.mkBtn("⚙ audio",
                 "Seam audio: how the sound is handled where one clip "
                 + "meets the next. The de-click tapers 5ms each side of "
                 + "every join that is not blended, which on a masked or "
                 + "both-mode sequence is all of them.");
-            let seamDialogClose = null;
+            S.seamDialogClose = null;
             function seamSettingsChanged() {
                 // the built preview was made under the OLD settings, so
                 // it is no longer what these controls describe
-                single = null;
-                usingSingle = false;
-                seamFixSig = null;          // re-measure: the span may differ
+                S.single = null;
+                S.usingSingle = false;
+                S.seamFixSig = null;          // re-measure: the span may differ
                 updateModeButtons();
                 tlNoteEdit();               // one undo step per change
                 node.setDirtyCanvas?.(true, true);
                 void refresh();
             }
-            const seamWidgetValue = (name) => node.widgets
+            S.seamWidgetValue = (name) => node.widgets
                 ?.find((w) => w.name === name)?.value;
-            const setSeamWidget = (name, value) => {
+            S.setSeamWidget = (name, value) => {
                 const w = node.widgets?.find((x) => x.name === name);
                 if (w) w.value = value;
             };
@@ -2259,28 +2260,28 @@ app.registerExtension({
             // join that already carries overrides still opens it from
             // its seam popup.
             function openAudioSeamDialog() {
-                seamDialogClose = tlAudioSeamDialog({
-                    get: seamWidgetValue,
-                    set: setSeamWidget,
-                    seams: seamFix,
+                S.seamDialogClose = tlAudioSeamDialog({
+                    get: S.seamWidgetValue,
+                    set: S.setSeamWidget,
+                    seams: S.seamFix,
                     onChange: seamSettingsChanged,
-                    onClose: () => { seamDialogClose = null; },
+                    onClose: () => { S.seamDialogClose = null; },
                 });
             }
-            seamBtn.addEventListener("click", (ev) => {
+            S.seamBtn.addEventListener("click", (ev) => {
                 ev.stopPropagation();
-                if (seamDialogClose) {      // already open: toggle it shut
-                    seamDialogClose();
-                    seamDialogClose = null;
+                if (S.seamDialogClose) {      // already open: toggle it shut
+                    S.seamDialogClose();
+                    S.seamDialogClose = null;
                     return;
                 }
                 openAudioSeamDialog();
             });
             // centred: auto margins on both the toggle and the right
             // group push it into the middle of the row
-            snapBtn.style.marginLeft = "auto";
-            addBtn.style.marginLeft = "auto";
-            exportBtn.style.minWidth = "90px";
+            S.snapBtn.style.marginLeft = "auto";
+            S.addBtn.style.marginLeft = "auto";
+            S.exportBtn.style.minWidth = "90px";
             // The button is no longer withheld with the rest of the
             // guided surface. What it opens now is the AUDIO dialog, and
             // the de-click applies to every join that is not blended --
@@ -2290,12 +2291,12 @@ app.registerExtension({
             // (seamsTouched is kept: it is what used to reveal the
             // button, and it still says whether this timeline carries
             // settings of its own -- worth reading before removing.)
-            const seamsTouched = () => SEAM_WIDGETS.some((name) => {
+            S.seamsTouched = () => S.SEAM_WIDGETS.some((name) => {
                 const w = node.widgets?.find((x) => x.name === name);
                 return !!w && TL_FIX_DEFAULTS[name] !== undefined
                     && w.value !== TL_FIX_DEFAULTS[name];
             });
-            void seamsTouched;
+            void S.seamsTouched;
 
             // ---- run mode (toolbar, not a setup widget) --------------
             // Which half of the workflow a Run is for: the `upscaling`
@@ -2306,14 +2307,14 @@ app.registerExtension({
             // export, because it is the widest-scoped thing here -- the
             // others act on this timeline, this one says what pressing
             // Run does at all.
-            const runModeWidget = node.widgets?.find(
+            S.runModeWidget = node.widgets?.find(
                 (w) => w.name === "upscaling");
-            if (runModeWidget) {
-                runModeWidget.hidden = true;
-                (runModeWidget.options ??= {}).hidden = true;
+            if (S.runModeWidget) {
+                S.runModeWidget.hidden = true;
+                (S.runModeWidget.options ??= {}).hidden = true;
             }
             function upscaleMode() {
-                const v = runModeWidget?.value;
+                const v = S.runModeWidget?.value;
                 // "upscale" is the value the widget held while it was a
                 // run_mode combo (before 2026-09-14); a saved graph may
                 // still hand it over until onConfigure coerces it
@@ -2333,11 +2334,11 @@ app.registerExtension({
             // the one that needs no word -- naming both modes made the
             // button re-label itself on every click, which reads as the
             // control moving rather than the state changing.
-            const runModeBtn = mkBtn("upscale", "");
+            S.runModeBtn = S.mkBtn("upscale", "");
             // the header's wide-button width, shared with ▶ quick,
             // ▶ full and export: they are the row's landmarks, and a
             // short one among them reads as an afterthought
-            runModeBtn.style.minWidth = "90px";
+            S.runModeBtn.style.minWidth = "90px";
             function paintRunMode() {
                 const up = upscaleMode();
                 // themePalette() rather than PAL, which is declared
@@ -2348,10 +2349,10 @@ app.registerExtension({
                 // The SAME teal the next-run badge wears, so the button
                 // and the row it changes read as one fact. Not the pin
                 // purple: this is not a pin.
-                runModeBtn.style.background = up ? TL_UPSCALE_BG : P.rest;
-                runModeBtn.style.borderColor = up ? "transparent" : P.edge;
-                runModeBtn.style.color = up ? "#fff" : P.text;
-                runModeBtn.title = up
+                S.runModeBtn.style.background = up ? TL_UPSCALE_BG : P.rest;
+                S.runModeBtn.style.borderColor = up ? "transparent" : P.edge;
+                S.runModeBtn.style.color = up ? "#fff" : P.text;
+                S.runModeBtn.title = up
                     ? "ON: Run refines this whole timeline as one piece "
                       + "and renders the full sequence. Any pin is kept and "
                       + "comes back when you switch it off. Click to "
@@ -2360,25 +2361,25 @@ app.registerExtension({
                       + "below. Click to refine this whole timeline "
                       + "instead.";
             }
-            runModeBtn.addEventListener("mouseenter", () => {
-                runModeBtn.style.background = upscaleMode()
+            S.runModeBtn.addEventListener("mouseenter", () => {
+                S.runModeBtn.style.background = upscaleMode()
                     ? TL_UPSCALE_HOVER : "rgba(127,127,127,0.3)";
             });
-            runModeBtn.addEventListener("mouseleave", paintRunMode);
-            runModeBtn.addEventListener("click", () => {
-                if (!runModeWidget) return;
-                runModeWidget.value = !upscaleMode();
+            S.runModeBtn.addEventListener("mouseleave", paintRunMode);
+            S.runModeBtn.addEventListener("click", () => {
+                if (!S.runModeWidget) return;
+                S.runModeWidget.value = !upscaleMode();
                 // through the widget's own callback, so a value set from
                 // here and one set from anywhere else take the same road
-                runModeWidget.callback?.(runModeWidget.value);
+                S.runModeWidget.callback?.(S.runModeWidget.value);
             });
             // Every route into the value repaints: the button paints
             // itself, and the strip repaints because the badges, the
             // clip toggles and the next-run row all describe what a Run
             // does -- and a Run now does something else.
-            if (runModeWidget) {
-                const prevRm = runModeWidget.callback;
-                runModeWidget.callback = function (...args) {
+            if (S.runModeWidget) {
+                const prevRm = S.runModeWidget.callback;
+                S.runModeWidget.callback = function (...args) {
                     const r = prevRm?.apply(this, args);
                     paintRunMode();
                     node.setDirtyCanvas?.(true, true);
@@ -2397,22 +2398,22 @@ app.registerExtension({
             // of its own. The line was invisible before this (the text
             // is hidden), so a sequence that silently stopped looping
             // rendered as a line and nothing on the strip said so.
-            const loopBtn = mkBtn("loop", "");
+            S.loopBtn = S.mkBtn("loop", "");
             // set by every strip render: does anything close the ring?
             // (true until the first render, so nothing greys out early)
-            let loopPossible = true;
+            S.loopPossible = true;
             function paintLoop() {
                 const on = loopOn();
                 // an ON button is never disabled: it must stay the way
                 // to switch a loaded, unclosed loop off
-                const dead = !on && !loopPossible;
+                const dead = !on && !S.loopPossible;
                 const P = themePalette();   // PAL is in its TDZ here
-                loopBtn.style.background = on ? TL_ROLE.extend.bg : P.rest;
-                loopBtn.style.borderColor = on ? "transparent" : P.edge;
-                loopBtn.style.color = on ? "#fff" : P.text;
-                loopBtn.style.opacity = dead ? "0.4" : "1";
-                loopBtn.style.cursor = dead ? "default" : "pointer";
-                loopBtn.title = dead
+                S.loopBtn.style.background = on ? TL_ROLE.extend.bg : P.rest;
+                S.loopBtn.style.borderColor = on ? "transparent" : P.edge;
+                S.loopBtn.style.color = on ? "#fff" : P.text;
+                S.loopBtn.style.opacity = dead ? "0.4" : "1";
+                S.loopBtn.style.cursor = dead ? "default" : "pointer";
+                S.loopBtn.title = dead
                     ? "This sequence cannot loop yet: nothing leads from "
                       + "its last clip back into its first. Click an end "
                       + "pill and choose \"+ loop new\" to generate the "
@@ -2429,29 +2430,29 @@ app.registerExtension({
                       + "that leads back into the first). Adding such a "
                       + "take switches this on by itself.";
             }
-            loopBtn.addEventListener("mouseenter", () => {
-                if (!loopOn() && !loopPossible) return;
-                loopBtn.style.background = loopOn()
+            S.loopBtn.addEventListener("mouseenter", () => {
+                if (!loopOn() && !S.loopPossible) return;
+                S.loopBtn.style.background = loopOn()
                     ? TL_ROLE.extend.hover : "rgba(127,127,127,0.3)";
             });
-            loopBtn.addEventListener("mouseleave", paintLoop);
-            loopBtn.addEventListener("click", () => {
-                if (!loopOn() && !loopPossible) return;
+            S.loopBtn.addEventListener("mouseleave", paintLoop);
+            S.loopBtn.addEventListener("click", () => {
+                if (!loopOn() && !S.loopPossible) return;
                 setLoop(!loopOn());
             });
             paintLoop();
 
-            header.append(quickBtn, fullBtn, stateChip, snapBtn, loopBtn,
-                          seamBtn, zoomOutBtn, zoomInBtn,
-                          fitBtn, addBtn, editBtn, exportBtn, runModeBtn);
+            S.header.append(S.quickBtn, S.fullBtn, S.stateChip, S.snapBtn, S.loopBtn,
+                          S.seamBtn, S.zoomOutBtn, S.zoomInBtn,
+                          S.fitBtn, S.addBtn, S.editBtn, S.exportBtn, S.runModeBtn);
             // "next run" config bar: reserved space right below the
             // strip, ALWAYS visible -- states what the pin_specs output
             // will do (root generation vs extend/prepend) and carries
             // the pin options (window cycle, clear). Framed as a
             // CONTROL panel; colors re-applied per render (theme-live).
-            const nextRunRow = document.createElement("div");
-            tlSelectable(nextRunRow);
-            Object.assign(nextRunRow.style, {
+            S.nextRunRow = document.createElement("div");
+            tlSelectable(S.nextRunRow);
+            Object.assign(S.nextRunRow.style, {
                 // HARD-FIXED height: content changes (buttons
                 // appearing, longer text) must NEVER reflow the
                 // widget -- single line, ellipsis, overflow hidden.
@@ -2464,9 +2465,9 @@ app.registerExtension({
             // selected-clip info bar: a clip-surfaced BOX (name +
             // frames) with the prepend/extend toggles OUTSIDE it, to
             // the right; fixed height like the next-run row
-            const infoRow = document.createElement("div");
-            tlSelectable(infoRow);
-            Object.assign(infoRow.style, {
+            S.infoRow = document.createElement("div");
+            tlSelectable(S.infoRow);
+            Object.assign(S.infoRow.style, {
                 display: "flex", flexWrap: "nowrap", gap: "6px",
                 alignItems: "stretch", height: "24px",
                 boxSizing: "border-box", overflow: "hidden",
@@ -2483,7 +2484,7 @@ app.registerExtension({
                     // the badge, the duration and the buttons beside it.
                     // The 10px + letterspacing it had was caption
                     // styling, which is the thing it stopped being.
-                    flexShrink: "0", color: PAL.text,
+                    flexShrink: "0", color: S.PAL.text,
                     font: "700 11px/16px sans-serif",
                     whiteSpace: "nowrap",
                 });
@@ -2496,29 +2497,29 @@ app.registerExtension({
             // (keyframes, multi-pin) never change the node's signature.
             // Hidden both ways per the widget gotchas: canvas mode reads
             // widget.hidden, Vue reads widget.options.hidden.
-            const psWidget = node.widgets?.find(
+            S.psWidget = node.widgets?.find(
                 (w) => w.name === "pin_state");
-            if (psWidget) {
-                psWidget.hidden = true;
-                (psWidget.options ??= {}).hidden = true;
+            if (S.psWidget) {
+                S.psWidget.hidden = true;
+                (S.psWidget.options ??= {}).hidden = true;
             }
             // The raw sequence textarea is hidden too (the strip IS the
             // sequence UI); the ✎ button pops it up for hand editing.
-            seqWidget.hidden = true;
-            (seqWidget.options ??= {}).hidden = true;
-            const seqEl = seqWidget.element ?? seqWidget.inputEl;
-            if (seqEl) {
-                seqEl.style.display = "none";
+            S.seqWidget.hidden = true;
+            (S.seqWidget.options ??= {}).hidden = true;
+            S.seqEl = S.seqWidget.element ?? S.seqWidget.inputEl;
+            if (S.seqEl) {
+                S.seqEl.style.display = "none";
             }
             // auto_add is deprecated and inert -- the Result Preview owns
             // offering new takes now. Hidden rather than deleted because
             // widgets_values is positional: removing it server-side would
             // shift pin_state and restore_groups on every saved node.
-            const autoAddWidget = node.widgets?.find(
+            S.autoAddWidget = node.widgets?.find(
                 (w) => w.name === "auto_add");
-            if (autoAddWidget) {
-                autoAddWidget.hidden = true;
-                (autoAddWidget.options ??= {}).hidden = true;
+            if (S.autoAddWidget) {
+                S.autoAddWidget.hidden = true;
+                (S.autoAddWidget.options ??= {}).hidden = true;
             }
             // upscaling joins these: hiding a widget hides its ROW but
             // leaves its input socket, invisible and still hit-tested
@@ -2528,11 +2529,11 @@ app.registerExtension({
                                      "snap_cuts_to_grid", "upscaling"]);
             // Editing the keyword re-renders the clip row, so the restore
             // button's enabled look tracks it instead of going stale.
-            const rgWidget = node.widgets?.find(
+            S.rgWidget = node.widgets?.find(
                 (w) => w.name === "restore_groups");
-            if (rgWidget) {
-                const prevCb = rgWidget.callback;
-                rgWidget.callback = function (...args) {
+            if (S.rgWidget) {
+                const prevCb = S.rgWidget.callback;
+                S.rgWidget.callback = function (...args) {
                     const r = prevCb?.apply(this, args);
                     // guarded: the widget can fire before the row's state
                     // exists (workflow load), and that must not throw
@@ -2540,26 +2541,26 @@ app.registerExtension({
                     return r;
                 };
             }
-            let seqPopup = null;
+            S.seqPopup = null;
             function closeSeqPopup() {
-                seqPopup?._flush?.();
-                seqPopup?.remove();
-                seqPopup = null;
+                S.seqPopup?._flush?.();
+                S.seqPopup?.remove();
+                S.seqPopup = null;
             }
             function openSeqPopup() {
-                if (seqPopup) {
+                if (S.seqPopup) {
                     closeSeqPopup();
                     return;
                 }
                 const pop = document.createElement("div");
-                seqPopup = pop;
+                S.seqPopup = pop;
                 Object.assign(pop.style, {
                     position: "absolute", zIndex: "11",
                     left: "8px", right: "8px",
-                    top: (header.offsetTop + header.offsetHeight + 4)
+                    top: (S.header.offsetTop + S.header.offsetHeight + 4)
                         + "px",
-                    background: PAL.rest, color: PAL.text,
-                    border: "1px solid " + PAL.edge,
+                    background: S.PAL.rest, color: S.PAL.text,
+                    border: "1px solid " + S.PAL.edge,
                     borderRadius: "5px", padding: "6px",
                     boxShadow: "0 4px 14px rgba(0,0,0,0.45)",
                     display: "flex", flexDirection: "column",
@@ -2571,7 +2572,7 @@ app.registerExtension({
                 hint.textContent = "one clip per line · '# ' comments · "
                     + "' @ N' forces the enter frame";
                 Object.assign(hint.style, {
-                    color: PAL.sub, fontSize: "9px",
+                    color: S.PAL.sub, fontSize: "9px",
                     textTransform: "uppercase",
                     letterSpacing: "0.05em",
                 });
@@ -2579,12 +2580,12 @@ app.registerExtension({
                 Object.assign(ta.style, {
                     width: "100%", minHeight: "90px",
                     resize: "vertical", boxSizing: "border-box",
-                    background: "none", color: PAL.text,
-                    border: "1px solid " + PAL.edge,
+                    background: "none", color: S.PAL.text,
+                    border: "1px solid " + S.PAL.edge,
                     borderRadius: "4px", padding: "4px",
                     font: "11px monospace",
                 });
-                ta.value = String(seqWidget.value || "");
+                ta.value = String(S.seqWidget.value || "");
                 let deb = null;
                 // compared against what was last APPLIED, not the widget:
                 // the widget holds the text with repeated ids renamed
@@ -2613,18 +2614,18 @@ app.registerExtension({
                     }
                 };
                 pop.append(hint, ta);
-                container.appendChild(pop);
+                S.container.appendChild(pop);
                 ta.focus();
                 setTimeout(() => document.addEventListener(
                     "click", closeSeqPopup, { once: true }), 0);
             }
-            editBtn.addEventListener("click", (ev) => {
+            S.editBtn.addEventListener("click", (ev) => {
                 ev.stopPropagation();
                 openSeqPopup();
             });
             function pinState() {
                 try {
-                    const s = JSON.parse(psWidget?.value || "null");
+                    const s = JSON.parse(S.psWidget?.value || "null");
                     if (!s || !s.source || !s.role ||
                             s.role === "none") {
                         return null;
@@ -2640,7 +2641,7 @@ app.registerExtension({
             // not in `es`. `es` defaults to the rendered list -- a render
             // in progress passes its own, since lastEntries is still the
             // previous one until it finishes.
-            function pinIdx(st, second = false, es = lastEntries) {
+            function pinIdx(st, second = false, es = S.lastEntries) {
                 if (!st) return -1;
                 return second ? tlPartEntry(es, st.source2, st.part2)
                               : tlPartEntry(es, st.source, st.part);
@@ -2655,7 +2656,7 @@ app.registerExtension({
             // The id is written into the sequence text here without a
             // refresh: every caller hands the result straight to
             // setPinState, whose refresh and undo step cover both.
-            function pinAt(i, second = false, es = lastEntries) {
+            function pinAt(i, second = false, es = S.lastEntries) {
                 const e = es?.[i];
                 if (e && e.gap == null && !e.part
                         && es.filter((x) => x.clip === e.clip).length > 1) {
@@ -2670,7 +2671,7 @@ app.registerExtension({
             function givePart(i, es) {
                 const lines = currentLines();
                 const map = entryLines();
-                const parsed = tlParseSequence(seqWidget.value);
+                const parsed = tlParseSequence(S.seqWidget.value);
                 if (map[i] == null || parsed[i]?.clip !== es[i].clip) return;
                 const id = tlNewPart(new Set(parsed.map((p) => p.part)
                                                .filter(Boolean)));
@@ -2678,14 +2679,14 @@ app.registerExtension({
                 lines[map[i]] = tlFormatLine(parsed[i]);
                 writeSequence(lines.join("\n"));
                 es[i].part = id;
-                if (lastEntries !== es && lastEntries[i]?.clip === es[i].clip) {
-                    lastEntries[i].part = id;
+                if (S.lastEntries !== es && S.lastEntries[i]?.clip === es[i].clip) {
+                    S.lastEntries[i].part = id;
                 }
             }
             // which pin role entry i carries under the current state (a
             // bridge gives its extend side to `source` and its prepend
             // side to `source2`)
-            function pinRoleAt(i, st, es = lastEntries) {
+            function pinRoleAt(i, st, es = S.lastEntries) {
                 if (!st || i < 0) return null;
                 if (st.role === "bridge") {
                     return pinIdx(st, false, es) === i ? "extend"
@@ -2696,7 +2697,7 @@ app.registerExtension({
             // Does entry i carry THIS role? Asked per side, because a
             // clip bridged onto itself (the take that loops a lone clip)
             // carries both, and pinRoleAt can only answer one.
-            function pinHasRoleAt(i, st, role, es = lastEntries) {
+            function pinHasRoleAt(i, st, role, es = S.lastEntries) {
                 if (!st || i < 0) return false;
                 if (st.role === "bridge") {
                     return pinIdx(st, role !== "extend", es) === i;
@@ -2706,7 +2707,7 @@ app.registerExtension({
             // A bridge from the LAST entry into the FIRST is the take
             // that closes a loop -- the same clip on both sides when the
             // strip holds only one.
-            function impliesLoop(st, es = lastEntries) {
+            function impliesLoop(st, es = S.lastEntries) {
                 if (!st || st.role !== "bridge" || !es?.length) {
                     return false;
                 }
@@ -2719,7 +2720,7 @@ app.registerExtension({
                 const clip = second ? st?.source2 : st?.source;
                 if (!clip) return "";
                 const base = clip.split("/").pop();
-                const es = lastEntries ?? [];
+                const es = S.lastEntries ?? [];
                 const count = es.filter((e) => e.clip === clip).length;
                 if (count < 2) return base;
                 return `${base} (part ${tlOccOf(es, pinIdx(st, second)) + 1}`
@@ -2754,23 +2755,23 @@ app.registerExtension({
             // choice becomes the default for every NEW pin. Absent
             // means masked -- THE mode since the guided retirement;
             // the server's parse reads absent the same way.
-            const PIN_MODE_KEY = "magik.h3.pin_mode";
+            S.PIN_MODE_KEY = "magik.h3.pin_mode";
             function rememberedPinMode() {
                 // no toggle on the face means no choice to remember: a
                 // preference stored before the retirement must not keep
                 // stamping guided onto new pins
                 if (!SHOW_GUIDED) return "masked";
                 try {
-                    const v = localStorage.getItem(PIN_MODE_KEY);
+                    const v = localStorage.getItem(S.PIN_MODE_KEY);
                     return v === "guide" ? "guide" : "masked";
                 } catch (err) { return "masked"; }
             }
             function rememberPinMode(mode) {
-                try { localStorage.setItem(PIN_MODE_KEY, mode); }
+                try { localStorage.setItem(S.PIN_MODE_KEY, mode); }
                 catch (err) { /* private mode etc. -- forget quietly */ }
             }
             function setPinState(st) {
-                if (!psWidget) return;
+                if (!S.psWidget) return;
                 const prev = pinState();
                 if (st && st.role) {
                     // the role decides, every time: a mode left over
@@ -2783,7 +2784,7 @@ app.registerExtension({
                             String(st.window)) ? String(st.window) : "39";
                     }
                 }
-                psWidget.value = st ? JSON.stringify(st) : "";
+                S.psWidget.value = st ? JSON.stringify(st) : "";
                 // Arming a pin that lands in empty space sizes the run to
                 // fill it. Only when WHAT is pinned changes (role or
                 // clips): cycling the window or the mask of an armed pin
@@ -2799,18 +2800,18 @@ app.registerExtension({
             }
 
             // ---- ruler + timeline strip + playhead --------------------
-            const timelineWrap = document.createElement("div");
-            Object.assign(timelineWrap.style, {
+            S.timelineWrap = document.createElement("div");
+            Object.assign(S.timelineWrap.style, {
                 position: "relative", display: "flex",
                 flexDirection: "column", gap: "2px",
             });
-            const ruler = document.createElement("canvas");
-            ruler.height = 16;
-            Object.assign(ruler.style, {
+            S.ruler = document.createElement("canvas");
+            S.ruler.height = 16;
+            Object.assign(S.ruler.style, {
                 width: "100%", height: "16px", display: "block",
                 cursor: "ew-resize",
             });
-            ruler.title = "Drag to scrub";
+            S.ruler.title = "Drag to scrub";
             if (!document.getElementById("magik-tl-style")) {
                 const st = document.createElement("style");
                 st.id = "magik-tl-style";
@@ -2824,9 +2825,9 @@ app.registerExtension({
                     "{ background: transparent; }";
                 document.head.appendChild(st);
             }
-            const strip = document.createElement("div");
-            strip.classList.add("magik-tl-strip");
-            Object.assign(strip.style, {
+            S.strip = document.createElement("div");
+            S.strip.classList.add("magik-tl-strip");
+            Object.assign(S.strip.style, {
                 // NO gap: a separator between blocks is width that is
                 // not time, so it would make a span measured across a
                 // boundary wider than the same span inside a clip. The
@@ -2845,38 +2846,38 @@ app.registerExtension({
             // the GAP the dragged clip would land in; hidden when the
             // drop would not move it. Green = action, distinct from the
             // amber time playhead.
-            const DROP_GREEN = "#2fce68";
-            const dropLine = document.createElement("div");
-            Object.assign(dropLine.style, {
+            S.DROP_GREEN = "#2fce68";
+            S.dropLine = document.createElement("div");
+            Object.assign(S.dropLine.style, {
                 position: "absolute", top: "0", bottom: "0",
                 width: "9px", pointerEvents: "none",
                 display: "none", zIndex: "3",
             });
-            const beam = document.createElement("div");
-            Object.assign(beam.style, {
+            S.beam = document.createElement("div");
+            Object.assign(S.beam.style, {
                 position: "absolute", top: "0", bottom: "0",
                 left: "3px", width: "3px",
-                background: DROP_GREEN, borderRadius: "1px",
+                background: S.DROP_GREEN, borderRadius: "1px",
             });
-            const capT = document.createElement("div");
-            const capB = document.createElement("div");
-            for (const cap of [capT, capB]) {
+            S.capT = document.createElement("div");
+            S.capB = document.createElement("div");
+            for (const cap of [S.capT, S.capB]) {
                 Object.assign(cap.style, {
                     position: "absolute", left: "0", width: "9px",
-                    height: "3px", background: DROP_GREEN,
+                    height: "3px", background: S.DROP_GREEN,
                     borderRadius: "1px",
                 });
             }
-            capT.style.top = "0";
-            capB.style.bottom = "0";
-            dropLine.append(beam, capT, capB);
-            let dragFrom = null;      // index being dragged
-            let dropInsertAt = null;  // insertion index in the gap
+            S.capT.style.top = "0";
+            S.capB.style.bottom = "0";
+            S.dropLine.append(S.beam, S.capT, S.capB);
+            S.dragFrom = null;      // index being dragged
+            S.dropInsertAt = null;  // insertion index in the gap
             // a ctrl+drag that MOVED must not also read as a click on the
             // clip (which would seek the playhead there)
-            let dragMoved = false;
-            const playhead = document.createElement("div");
-            Object.assign(playhead.style, {
+            S.dragMoved = false;
+            S.playhead = document.createElement("div");
+            Object.assign(S.playhead.style, {
                 position: "absolute", top: "0", bottom: "0",
                 width: "2px", background: "#e8a33d",
                 pointerEvents: "none", display: "none", zIndex: "2",
@@ -2889,36 +2890,36 @@ app.registerExtension({
             // rides on the STRIP (added for the drag, removed after),
             // which is what lets it sit on the clip rather than at the
             // pointer -- see the ctrl+drag handler.
-            const dragTag = document.createElement("div");
-            Object.assign(dragTag.style, {
+            S.dragTag = document.createElement("div");
+            Object.assign(S.dragTag.style, {
                 position: "absolute", top: "2px", zIndex: "7",
                 display: "none", padding: "0 4px", borderRadius: "3px",
-                background: DROP_GREEN, color: "#04220f",
+                background: S.DROP_GREEN, color: "#04220f",
                 font: "600 10px sans-serif", pointerEvents: "none",
                 whiteSpace: "nowrap", transform: "translateX(-50%)",
             });
-            timelineWrap.append(ruler, strip, playhead);
+            S.timelineWrap.append(S.ruler, S.strip, S.playhead);
 
             // Theme-aware strip palette: one hardcoded set cannot serve
             // both Comfy themes (dark blocks read as black holes on a
             // light page). Luminance of the page background decides.
-            let PAL = themePalette();
+            S.PAL = themePalette();
             function applyChrome() {
                 // snapBtn is NOT here on purpose: it wears its own
                 // on/off fill. Everything else in the row -- seamBtn
                 // included -- takes the theme's plain chrome, or it
                 // keeps mkBtn's hardcoded dark and reads as a foreign
                 // control on a light theme.
-                for (const el of [picker, addBtn, editBtn, quickBtn,
-                                  fullBtn, exportBtn, seamBtn,
-                                  zoomOutBtn, zoomInBtn, fitBtn]) {
-                    el.style.background = PAL.rest;
-                    el.style.borderColor = PAL.edge;
-                    el.style.color = PAL.text;
+                for (const el of [S.picker, S.addBtn, S.editBtn, S.quickBtn,
+                                  S.fullBtn, S.exportBtn, S.seamBtn,
+                                  S.zoomOutBtn, S.zoomInBtn, S.fitBtn]) {
+                    el.style.background = S.PAL.rest;
+                    el.style.borderColor = S.PAL.edge;
+                    el.style.color = S.PAL.text;
                 }
-                timelineWrap.style.background = PAL.stripBg;
-                timelineWrap.style.borderRadius = "4px";
-                timelineWrap.style.padding = "3px";
+                S.timelineWrap.style.background = S.PAL.stripBg;
+                S.timelineWrap.style.borderRadius = "4px";
+                S.timelineWrap.style.padding = "3px";
                 {   // one-line diagnosis: paste this if colors look off
                     const panel = tlPanelColor();
                     requestAnimationFrame(() => tldbg("chrome:",
@@ -2929,21 +2930,21 @@ app.registerExtension({
                         tlCssVar("--comfy-input-bg", "(unset)"),
                         "| content-bg",
                         tlCssVar("--content-bg", "(unset)"),
-                        "| stripBg set to", PAL.stripBg,
+                        "| stripBg set to", S.PAL.stripBg,
                         "| computed",
-                        getComputedStyle(timelineWrap).backgroundColor));
+                        getComputedStyle(S.timelineWrap).backgroundColor));
                 }
-                for (const el of [beam, capT, capB]) {
-                    el.style.background = PAL.drop;
+                for (const el of [S.beam, S.capT, S.capB]) {
+                    el.style.background = S.PAL.drop;
                 }
             }
             applyChrome();
 
-            let cumStarts = [];   // global start frame of each clip
-            let playedArr = [];   // played frames of each clip
-            let totalFrames = 0;  // of the whole cut
-            let blockEls = [];    // the strip's clip blocks, in order
-            let linkEls = [];     // lineage connectors between blocks
+            S.cumStarts = [];   // global start frame of each clip
+            S.playedArr = [];   // played frames of each clip
+            S.totalFrames = 0;  // of the whole cut
+            S.blockEls = [];    // the strip's clip blocks, in order
+            S.linkEls = [];     // lineage connectors between blocks
 
             // Every time<->pixel mapping goes through the actual block
             // geometry rather than arithmetic on the scale. Blocks are
@@ -2959,34 +2960,34 @@ app.registerExtension({
             // and the time scale had not. This tells the mapping about
             // the preview, so everything moves together and the drop
             // changes nothing that was already on screen.
-            let ghostShift = null;      // {from: entry index, px}
+            S.ghostShift = null;      // {from: entry index, px}
             function ghostAt(k) {
-                return ghostShift && k >= ghostShift.from
-                    ? ghostShift.px : 0;
+                return S.ghostShift && k >= S.ghostShift.from
+                    ? S.ghostShift.px : 0;
             }
             function frameToX(f) {
-                if (!blockEls.length) return 0;
+                if (!S.blockEls.length) return 0;
                 let k = 0;
-                cumStarts.forEach((s, i2) => { if (f >= s) k = i2; });
-                const el = blockEls[k];
-                const frac = playedArr[k]
-                    ? Math.min(1, (f - cumStarts[k]) / playedArr[k]) : 0;
+                S.cumStarts.forEach((s, i2) => { if (f >= s) k = i2; });
+                const el = S.blockEls[k];
+                const frac = S.playedArr[k]
+                    ? Math.min(1, (f - S.cumStarts[k]) / S.playedArr[k]) : 0;
                 return el.offsetLeft + frac * el.offsetWidth + ghostAt(k);
             }
             function xToFrame(x) {
-                if (!blockEls.length) return 0;
-                for (let k = 0; k < blockEls.length; k++) {
-                    const el = blockEls[k];
+                if (!S.blockEls.length) return 0;
+                for (let k = 0; k < S.blockEls.length; k++) {
+                    const el = S.blockEls[k];
                     const lo = el.offsetLeft + ghostAt(k);
                     const hi = lo + el.offsetWidth;
-                    if (x < lo) return cumStarts[k]; // in the gap before
-                    if (x <= hi || k === blockEls.length - 1) {
+                    if (x < lo) return S.cumStarts[k]; // in the gap before
+                    if (x <= hi || k === S.blockEls.length - 1) {
                         const frac = Math.max(0, Math.min(1,
                             (x - lo) / (el.offsetWidth || 1)));
-                        return cumStarts[k] + frac * playedArr[k];
+                        return S.cumStarts[k] + frac * S.playedArr[k];
                     }
                 }
-                return totalFrames;
+                return S.totalFrames;
             }
 
             // ---- the scale ------------------------------------------
@@ -3001,52 +3002,52 @@ app.registerExtension({
             // is exactly played * scale wide with no floor, and one too
             // narrow for its own label simply clips it -- zoom is what
             // you reach for instead of a minimum width.
-            const TL_SCALE_MIN = 0.015;   // ~20 min across a 1000px strip
-            const TL_SCALE_MAX = 12;      // ~1.7s across it
-            const TL_ZOOM_STEP = 1.4;          // the +/- buttons
+            S.TL_SCALE_MIN = 0.015;   // ~20 min across a 1000px strip
+            S.TL_SCALE_MAX = 12;      // ~1.7s across it
+            S.TL_ZOOM_STEP = 1.4;          // the +/- buttons
             // Wheel zoom is continuous, not stepped: the factor is
             // exponential in the wheel delta, so a slow trackpad drag
             // and a fast mouse notch feel like the same gesture at
             // different speeds, and zooming out then back in returns to
             // where you started instead of drifting (exp(-d) * exp(d)
             // is exactly 1, which a linear factor would not be).
-            const TL_ZOOM_PER_PX = 0.0022;     // ~1.25x per 100px notch
+            S.TL_ZOOM_PER_PX = 0.0022;     // ~1.25x per 100px notch
             // A cut handle is a fixed 11px whatever the zoom, so it
             // stays grabbable -- but a block narrower than two of them
             // would have both its edges under the same pixels, and a
             // cut you cannot aim is worse than one you cannot reach.
             // Below this the handles are simply not offered; zooming in
             // is the answer and it exists now.
-            const CUT_HANDLE_MIN = 26;
-            const TL_SCALE_PROP = "magik_tl_scale";
+            S.CUT_HANDLE_MIN = 26;
+            S.TL_SCALE_PROP = "magik_tl_scale";
 
             function clampScale(v) {
-                return Math.max(TL_SCALE_MIN, Math.min(TL_SCALE_MAX, v));
+                return Math.max(S.TL_SCALE_MIN, Math.min(S.TL_SCALE_MAX, v));
             }
             function stripInnerWidth() {
                 // clientWidth excludes the scrollbar but not the padding
-                return Math.max(80, (strip.clientWidth || 0) - 16);
+                return Math.max(80, (S.strip.clientWidth || 0) - 16);
             }
             // The scale that would show everything at once. Nothing to
             // subtract: the blocks butt together, so the content is
             // exactly totalFrames * scale wide.
             function fitScale(total) {
                 return clampScale(stripInnerWidth()
-                                  / Math.max(1, total ?? totalFrames));
+                                  / Math.max(1, total ?? S.totalFrames));
             }
             function storedScale() {
-                const v = Number(node.properties?.[TL_SCALE_PROP]);
+                const v = Number(node.properties?.[S.TL_SCALE_PROP]);
                 return Number.isFinite(v) && v > 0 ? v : null;
             }
             function saveScale(v) {
                 node.properties = node.properties || {};
-                node.properties[TL_SCALE_PROP] = v;
+                node.properties[S.TL_SCALE_PROP] = v;
             }
             // px per frame in force right now. Null until the first
             // render has a length to fit to; asking before then would
             // bake in a scale for an empty timeline.
             function scaleNow() {
-                return storedScale() ?? (totalFrames ? fitScale() : null);
+                return storedScale() ?? (S.totalFrames ? fitScale() : null);
             }
             // Zoom keeps the frame under `anchorX` (strip coordinates,
             // scroll included) where it is. Without that the view jumps
@@ -3057,16 +3058,16 @@ app.registerExtension({
                 const v = clampScale(next);
                 if (now && Math.abs(v - now) / now < 1e-6) return;
                 const ax = anchorX == null
-                    ? strip.scrollLeft + strip.clientWidth / 2
+                    ? S.strip.scrollLeft + S.strip.clientWidth / 2
                     : anchorX;
-                const at = blockEls.length ? xToFrame(ax) : 0;
+                const at = S.blockEls.length ? xToFrame(ax) : 0;
                 saveScale(v);
                 applyScale();
-                strip.scrollLeft = Math.max(
-                    0, strip.scrollLeft + (frameToX(at) - ax));
+                S.strip.scrollLeft = Math.max(
+                    0, S.strip.scrollLeft + (frameToX(at) - ax));
                 drawRuler();
-                drawLinks(lastEntries);
-                setPlayhead(displayFrame() ?? heldFrame);
+                drawLinks(S.lastEntries);
+                setPlayhead(displayFrame() ?? S.heldFrame);
             }
             // Re-widths what is already on screen. Cheaper than a full
             // refresh (no probes, no metadata) and it keeps the blocks'
@@ -3075,7 +3076,7 @@ app.registerExtension({
             function applyScale() {
                 const px = scaleNow();
                 if (!px) return;
-                for (const el of strip.children) {
+                for (const el of S.strip.children) {
                     const f = Number(el.dataset?.magikFrames);
                     if (Number.isFinite(f)) {
                         // same floor as the render, or a re-width would
@@ -3090,17 +3091,17 @@ app.registerExtension({
             // compound into one target and land on the next frame. The
             // base is the PENDING scale, not the applied one, or the
             // events fight each other and the zoom crawls.
-            let zoomWant = null;
-            let zoomRaf = 0;
+            S.zoomWant = null;
+            S.zoomRaf = 0;
             function zoomBy(factor, anchorX) {
-                const base = zoomWant?.scale ?? scaleNow() ?? 1;
-                zoomWant = { scale: clampScale(base * factor),
+                const base = S.zoomWant?.scale ?? scaleNow() ?? 1;
+                S.zoomWant = { scale: clampScale(base * factor),
                              anchor: anchorX };
-                if (zoomRaf) return;
-                zoomRaf = requestAnimationFrame(() => {
-                    zoomRaf = 0;
-                    const want = zoomWant;
-                    zoomWant = null;
+                if (S.zoomRaf) return;
+                S.zoomRaf = requestAnimationFrame(() => {
+                    S.zoomRaf = 0;
+                    const want = S.zoomWant;
+                    S.zoomWant = null;
                     if (want) setScale(want.scale, want.anchor);
                 });
             }
@@ -3112,7 +3113,7 @@ app.registerExtension({
                     : ev.deltaMode === 2 ? 400 : 1;
                 // one violent event should not slam into the limit
                 const d = Math.max(-240, Math.min(240, ev.deltaY * unit));
-                return Math.exp(-d * TL_ZOOM_PER_PX);
+                return Math.exp(-d * S.TL_ZOOM_PER_PX);
             }
             // rect is SCREEN px, offsetLeft is LAYOUT px: the canvas
             // zoom CSS-scales the widget, so divide it out (the same
@@ -3120,7 +3121,7 @@ app.registerExtension({
             function anchorFrom(ev, el) {
                 const r = el.getBoundingClientRect();
                 const z = r.width / (el.offsetWidth || 1) || 1;
-                return (ev.clientX - r.left) / z + strip.scrollLeft;
+                return (ev.clientX - r.left) / z + S.strip.scrollLeft;
             }
             // The timeline's wheel, all in one place:
             //   - SIDEWAYS (a mouse's thumb / tilt wheel, Shift + wheel; a
@@ -3143,97 +3144,97 @@ app.registerExtension({
             // listener on the ruler or the strip saw it, so ruler zoom
             // never worked there (the memory's "the wheel never reaches a
             // widget").
-            let jogAcc = 0;
+            S.jogAcc = 0;
             // how far the playhead travels per pixel scrolled: 1 (the
             // same distance on screen) was too quick on a thumb wheel
-            const TL_JOG_GAIN = 0.5;
+            S.TL_JOG_GAIN = 0.5;
             function keepInView(f) {
                 const x = frameToX(f);
-                const w = strip.clientWidth || 0;
+                const w = S.strip.clientWidth || 0;
                 const margin = Math.min(40, w / 4);
-                if (x < strip.scrollLeft + margin) {
-                    strip.scrollLeft = Math.max(0, x - margin);
-                } else if (x > strip.scrollLeft + w - margin) {
-                    strip.scrollLeft = x - w + margin;
+                if (x < S.strip.scrollLeft + margin) {
+                    S.strip.scrollLeft = Math.max(0, x - margin);
+                } else if (x > S.strip.scrollLeft + w - margin) {
+                    S.strip.scrollLeft = x - w + margin;
                 }
             }
-            const onTimelineWheel = (ev) => {
+            S.onTimelineWheel = (ev) => {
                 if (!(ev.target instanceof Node)
-                        || !timelineWrap.contains(ev.target)) return;
+                        || !S.timelineWrap.contains(ev.target)) return;
                 const zoomKey = ev.ctrlKey || ev.metaKey;
-                const overRuler = ruler.contains(ev.target);
+                const overRuler = S.ruler.contains(ev.target);
                 // shift+wheel is the browser's own sideways scroll
                 const dx = ev.shiftKey && !ev.deltaX ? ev.deltaY : ev.deltaX;
                 const dy = ev.shiftKey && !ev.deltaX ? 0 : ev.deltaY;
                 const sideways = !!dx && Math.abs(dx) > Math.abs(dy);
                 if (zoomKey || (overRuler && !sideways)) {
-                    if (!totalFrames) return;
+                    if (!S.totalFrames) return;
                     ev.preventDefault();
                     ev.stopImmediatePropagation();
                     zoomBy(wheelFactor(ev),
-                           anchorFrom(ev, overRuler ? ruler : strip));
+                           anchorFrom(ev, overRuler ? S.ruler : S.strip));
                     return;
                 }
                 if (!sideways) return;
                 ev.preventDefault();
                 ev.stopImmediatePropagation();
-                if (!totalFrames) return;
+                if (!S.totalFrames) return;
                 const unit = ev.deltaMode === 1 ? 16
                     : ev.deltaMode === 2 ? 400 : 1;
                 // screen px -> layout px (the canvas zoom scales the
                 // widget) -> frames
-                const r = timelineWrap.getBoundingClientRect();
-                const z = r.width / (timelineWrap.offsetWidth || 1) || 1;
-                jogAcc += (dx * unit * TL_JOG_GAIN / z) / (scaleNow() || 1);
-                const step = Math.trunc(jogAcc);
+                const r = S.timelineWrap.getBoundingClientRect();
+                const z = r.width / (S.timelineWrap.offsetWidth || 1) || 1;
+                S.jogAcc += (dx * unit * S.TL_JOG_GAIN / z) / (scaleNow() || 1);
+                const step = Math.trunc(S.jogAcc);
                 if (!step) return;
-                jogAcc -= step;
-                const from = displayFrame() ?? heldFrame ?? 0;
+                S.jogAcc -= step;
+                const from = displayFrame() ?? S.heldFrame ?? 0;
                 const f = Math.max(0, Math.min(Math.round(from) + step,
-                                               Math.max(totalFrames - 1, 0)));
+                                               Math.max(S.totalFrames - 1, 0)));
                 // like the ruler: prefer the seamless file when built
-                if (single && playIdx < 0 && !usingSingle) usingSingle = true;
-                heldFrame = f;
+                if (S.single && S.playIdx < 0 && !S.usingSingle) S.usingSingle = true;
+                S.heldFrame = f;
                 seekGlobal(f);
                 keepInView(f);
                 drawRuler();
                 setPlayhead(f);
             };
-            window.addEventListener("wheel", onTimelineWheel,
+            window.addEventListener("wheel", S.onTimelineWheel,
                                     { passive: false, capture: true });
 
-            zoomInBtn.addEventListener("click", (ev) => {
+            S.zoomInBtn.addEventListener("click", (ev) => {
                 ev.stopPropagation();
-                setScale((scaleNow() || 1) * TL_ZOOM_STEP);
+                setScale((scaleNow() || 1) * S.TL_ZOOM_STEP);
             });
-            zoomOutBtn.addEventListener("click", (ev) => {
+            S.zoomOutBtn.addEventListener("click", (ev) => {
                 ev.stopPropagation();
-                setScale((scaleNow() || 1) / TL_ZOOM_STEP);
+                setScale((scaleNow() || 1) / S.TL_ZOOM_STEP);
             });
-            fitBtn.addEventListener("click", (ev) => {
+            S.fitBtn.addEventListener("click", (ev) => {
                 ev.stopPropagation();
-                if (!totalFrames) return;
+                if (!S.totalFrames) return;
                 // fit means fit: anchor at the left edge and scroll home,
                 // or the anchoring in setScale would fight it
                 saveScale(fitScale());
                 applyScale();
-                strip.scrollLeft = 0;
+                S.strip.scrollLeft = 0;
                 drawRuler();
-                drawLinks(lastEntries);
-                setPlayhead(displayFrame() ?? heldFrame);
+                drawLinks(S.lastEntries);
+                setPlayhead(displayFrame() ?? S.heldFrame);
             });
 
             function drawRuler() {
-                const w = timelineWrap.clientWidth || 300;
-                if (ruler.width !== w) ruler.width = w;
-                const ctx = ruler.getContext("2d");
+                const w = S.timelineWrap.clientWidth || 300;
+                if (S.ruler.width !== w) S.ruler.width = w;
+                const ctx = S.ruler.getContext("2d");
                 ctx.clearRect(0, 0, w, 16);
-                if (!totalFrames || !blockEls.length) return;
+                if (!S.totalFrames || !S.blockEls.length) return;
                 drawLanding(ctx, w);
-                ctx.fillStyle = PAL.tick;
-                ctx.strokeStyle = PAL.tickLine;
+                ctx.fillStyle = S.PAL.tick;
+                ctx.strokeStyle = S.PAL.tickLine;
                 ctx.font = "9px sans-serif";
-                const secs = totalFrames / TL_FPS;
+                const secs = S.totalFrames / TL_FPS;
                 // seconds are evenly spaced now, but zoomed out they
                 // can still land on top of each other, so density is
                 // enforced in PIXELS: skip ticks closer than 8px,
@@ -3242,7 +3243,7 @@ app.registerExtension({
                 let lastLabelX = -1e9;
                 for (let s = 0; s <= Math.floor(secs); s++) {
                     const x = Math.round(frameToX(s * TL_FPS) -
-                        strip.scrollLeft) + 0.5;
+                        S.strip.scrollLeft) + 0.5;
                     if (x < 0 || x > w) continue;
                     if (x - lastX < 8) continue;
                     lastX = x;
@@ -3271,8 +3272,8 @@ app.registerExtension({
             // `frames` is null when the length cannot be read (a wired
             // duration nobody can trace); the band then covers the gap.
             function pinLanding(st = shownPin()) {
-                const es = lastEntries;
-                if (!st || !es?.length || !cumStarts.length) return null;
+                const es = S.lastEntries;
+                if (!st || !es?.length || !S.cumStarts.length) return null;
                 const k = pinIdx(st, false, es);
                 if (k < 0) return null;
                 const secs = durSeconds();
@@ -3280,32 +3281,32 @@ app.registerExtension({
                     : durPlan(durFrames(secs, st), st);
                 const kept = plan ? Math.max(0, plan.kept) : null;
                 const isGap = (i) => es[i] != null && es[i].gap != null;
-                const endOf = (i) => cumStarts[i] + playedArr[i];
+                const endOf = (i) => S.cumStarts[i] + S.playedArr[i];
                 if (st.role === "prepend") {
                     const occ = tlOccupant(es, k, "before", linkedMeta);
                     if (occ) {
-                        return { start: cumStarts[occ.idx], gapIdx: -1,
-                                 frames: kept ?? playedArr[occ.idx] };
+                        return { start: S.cumStarts[occ.idx], gapIdx: -1,
+                                 frames: kept ?? S.playedArr[occ.idx] };
                     }
                     if (isGap(k - 1)) {
-                        const gf = playedArr[k - 1];
+                        const gf = S.playedArr[k - 1];
                         const f = kept ?? gf;
-                        return { start: Math.max(cumStarts[k - 1],
-                                                 cumStarts[k] - f),
+                        return { start: Math.max(S.cumStarts[k - 1],
+                                                 S.cumStarts[k] - f),
                                  frames: f, gapIdx: k - 1, gapFrames: gf };
                     }
-                    return { start: cumStarts[k], frames: kept, gapIdx: -1 };
+                    return { start: S.cumStarts[k], frames: kept, gapIdx: -1 };
                 }
                 if (st.role === "bridge" && impliesLoop(st)) {
-                    return { start: totalFrames, frames: kept, gapIdx: -1 };
+                    return { start: S.totalFrames, frames: kept, gapIdx: -1 };
                 }
                 const occ = tlOccupant(es, k, "after", linkedMeta);
                 if (occ) {
                     return { start: endOf(k), gapIdx: -1,
-                             frames: kept ?? playedArr[occ.idx] };
+                             frames: kept ?? S.playedArr[occ.idx] };
                 }
                 if (isGap(k + 1)) {
-                    const gf = playedArr[k + 1];
+                    const gf = S.playedArr[k + 1];
                     return { start: endOf(k), frames: kept ?? gf,
                              gapIdx: k + 1, gapFrames: gf };
                 }
@@ -3320,12 +3321,12 @@ app.registerExtension({
             // chosen. A wired duration is left alone -- its value belongs
             // to whatever drives it.
             function fitDurationToGap(st) {
-                if (!durWidget || durWired() || !st) return;
+                if (!S.durWidget || durWired() || !st) return;
                 const land = pinLanding(st);
                 if (!land || land.gapIdx < 0 || !land.gapFrames) return;
                 const masks = durMasks(st);
                 const base = masks ? AV_BASE : RUN_BASE;
-                const step = masks ? AV_STEP : RUN_LADDER;
+                const step = masks ? S.AV_STEP : S.RUN_LADDER;
                 let best = null;
                 for (let f = base; f <= 150 * TL_FPS; f += step) {
                     const kept = durPlan(f, st)?.kept ?? f;
@@ -3334,7 +3335,7 @@ app.registerExtension({
                     if (!best || d < best.d) best = { f, d };
                 }
                 if (!best) return;
-                durWidget.value = Number((best.f / TL_FPS).toFixed(3));
+                S.durWidget.value = Number((best.f / TL_FPS).toFixed(3));
                 paintDur();
             }
 
@@ -3347,7 +3348,7 @@ app.registerExtension({
                 const px = scaleNow() || 1;
                 const frames = land.frames
                     ?? (land.gapIdx >= 0 ? land.gapFrames : null);
-                const x0 = frameToX(land.start) - strip.scrollLeft;
+                const x0 = frameToX(land.start) - S.strip.scrollLeft;
                 // an unknown length still marks WHERE: a narrow band
                 const x1 = frames ? x0 + frames * px : x0 + 4;
                 if (x1 < 0 || x0 > w) return;
@@ -3360,51 +3361,51 @@ app.registerExtension({
                 ctx.restore();
             }
 
-            let lastEntries = [];
+            S.lastEntries = [];
             // why the pin row shows no pin, when a pin was just cleared
-            let pinGoneNote = "", pinGoneTip = "";
+            S.pinGoneNote = "", pinGoneTip = "";
             // the clips on the strip at the previous render; null until
             // the first one, so a loaded graph is not read as "added"
-            let seenClips = null;
-            let lastPx = null;          // the scale the last render used
+            S.seenClips = null;
+            S.lastPx = null;          // the scale the last render used
             // Where the playhead was, kept ACROSS rebuilds. A cut edits
             // the sequence, which invalidates the loaded playlist -- but
             // losing the position too made the strip look like it had
             // reset itself every time you trimmed a frame.
-            let heldFrame = null;
-            const rulerRO = new ResizeObserver(
+            S.heldFrame = null;
+            S.rulerRO = new ResizeObserver(
                 () => requestAnimationFrame(() => {
                     drawRuler();
-                    drawLinks(lastEntries); // zones sit at computed x
+                    drawLinks(S.lastEntries); // zones sit at computed x
                 }));
-            rulerRO.observe(timelineWrap);
-            let themeTimer = null;
-            const themeMO = new MutationObserver(() => {
-                clearTimeout(themeTimer);
-                themeTimer = setTimeout(() => {
+            S.rulerRO.observe(S.timelineWrap);
+            S.themeTimer = null;
+            S.themeMO = new MutationObserver(() => {
+                clearTimeout(S.themeTimer);
+                S.themeTimer = setTimeout(() => {
                     // compare COMPUTED values: the var() strings are
                     // constants, but tlAlpha/tlDarken outputs change
                     // whenever the underlying theme vars do
                     const next = themePalette();
-                    if (JSON.stringify(next) === JSON.stringify(PAL)) {
+                    if (JSON.stringify(next) === JSON.stringify(S.PAL)) {
                         return;
                     }
-                    PAL = next;
+                    S.PAL = next;
                     applyChrome();
                     void refresh(); // reskin blocks/pills/popup chrome
                 }, 150);
             });
             for (const t of [document.documentElement, document.body]) {
-                themeMO.observe(t, { attributes: true,
+                S.themeMO.observe(t, { attributes: true,
                     attributeFilter: ["class", "style", "data-theme"] });
             }
             // palette changes that arrive as injected or replaced
             // stylesheets never touch html/body attributes -- watch
             // the head too (debounce + computed-palette compare make
             // unrelated style insertions no-ops)
-            themeMO.observe(document.head,
+            S.themeMO.observe(document.head,
                 { childList: true, subtree: true, characterData: true });
-            strip.addEventListener("scroll",
+            S.strip.addEventListener("scroll",
                 () => requestAnimationFrame(drawRuler));
 
             // While a cut handle is being dragged the time cursor
@@ -3413,23 +3414,23 @@ app.registerExtension({
             // and the player puts the cursor back wherever it landed --
             // so the two fought and the cursor never appeared to move.
             // Pinning it here is the only place that wins.
-            let cutPin = null;          // strip x, or null
+            S.cutPin = null;          // strip x, or null
             function setPlayhead(f) {
                 try { updateCutRow(); } catch (err) { /* pre-build */ }
-                if (cutPin != null) {
-                    playhead.style.display = "block";
-                    playhead.style.left =
-                        (cutPin - strip.scrollLeft) + "px";
+                if (S.cutPin != null) {
+                    S.playhead.style.display = "block";
+                    S.playhead.style.left =
+                        (S.cutPin - S.strip.scrollLeft) + "px";
                     return;
                 }
-                if (!totalFrames || f == null || !blockEls.length) {
-                    playhead.style.display = "none";
+                if (!S.totalFrames || f == null || !S.blockEls.length) {
+                    S.playhead.style.display = "none";
                     return;
                 }
-                const c = Math.max(0, Math.min(f, totalFrames));
-                playhead.style.display = "block";
-                playhead.style.left =
-                    (frameToX(c) - strip.scrollLeft) + "px";
+                const c = Math.max(0, Math.min(f, S.totalFrames));
+                S.playhead.style.display = "block";
+                S.playhead.style.left =
+                    (frameToX(c) - S.strip.scrollLeft) + "px";
             }
 
             // ---- preview player ---------------------------------------
@@ -3438,12 +3439,12 @@ app.registerExtension({
             // hidden twin, so a seam is a visibility swap + play(), not a
             // src teardown. Boundary cuts run on a per-frame rAF watcher
             // (timeupdate only fires ~4x/s -- up to 250ms late).
-            const videoWrap = document.createElement("div");
-            videoWrap.classList.add("comfy-img-preview");
-            Object.assign(videoWrap.style,
+            S.videoWrap = document.createElement("div");
+            S.videoWrap.classList.add("comfy-img-preview");
+            Object.assign(S.videoWrap.style,
                 { flex: "1", position: "relative",
                   background: "#000", borderRadius: "4px" });
-            const vids = [0, 1].map(() => {
+            S.vids = [0, 1].map(() => {
                 const v = document.createElement("video");
                 v.playsInline = true;
                 Object.assign(v.style, {
@@ -3457,8 +3458,8 @@ app.registerExtension({
             // cut controls: a row directly under the strip, with the two
             // cut buttons at the far edges so they read as "trim from
             // this end" and uncut between them
-            const cutRow = document.createElement("div");
-            Object.assign(cutRow.style, {
+            S.cutRow = document.createElement("div");
+            Object.assign(S.cutRow.style, {
                 display: "flex", gap: "6px", alignItems: "center",
                 height: "22px", boxSizing: "border-box",
             });
@@ -3466,7 +3467,7 @@ app.registerExtension({
             // ⟨ ⟩, which come from a fallback font; a fallback glyph can
             // grow a line box past its line-height, so the row's height
             // is pinned here rather than left to whatever text it holds.
-            const CUT_ROW_BTN = {
+            S.CUT_ROW_BTN = {
                 height: "20px", boxSizing: "border-box",
                 borderRadius: "4px", padding: "1px 9px",
                 font: "11px/16px sans-serif", whiteSpace: "nowrap",
@@ -3474,11 +3475,11 @@ app.registerExtension({
             };
             // The row's action buttons (cut left / split / cut right):
             // one look, painted by paintRowBtn as usable or not.
-            const rowBtn = (label, title, onClick) => {
+            S.rowBtn = (label, title, onClick) => {
                 const b = document.createElement("button");
                 b.textContent = label;
                 b.title = title;
-                Object.assign(b.style, CUT_ROW_BTN);
+                Object.assign(b.style, S.CUT_ROW_BTN);
                 b.addEventListener("click", onClick);
                 b.addEventListener("mouseenter", () => {
                     if (b.dataset.on === "1") {
@@ -3492,49 +3493,49 @@ app.registerExtension({
                 });
                 return b;
             };
-            const cutBtn = (label, side, title) =>
-                rowBtn(label, title, () => applyPlayheadCut(side));
-            const cutLeftBtn = cutBtn("⟨ cut left", "left",
+            S.cutBtn = (label, side, title) =>
+                S.rowBtn(label, title, () => applyPlayheadCut(side));
+            S.cutLeftBtn = S.cutBtn("⟨ cut left", "left",
                 "Cut the clip under the playhead from its LEFT edge to "
                 + "here. If nothing leads into that clip, the time it "
                 + "gave up stays as empty space to bridge into.");
-            const cutRightBtn = cutBtn("cut right ⟩", "right",
+            S.cutRightBtn = S.cutBtn("cut right ⟩", "right",
                 "Cut the clip under the playhead from here to its RIGHT "
                 + "edge. The next run extends from this cut.");
-            const uncutBtn = document.createElement("button");
-            uncutBtn.textContent = "uncut";
-            uncutBtn.title = "Remove the manual cut from the selected clip "
+            S.uncutBtn = document.createElement("button");
+            S.uncutBtn.textContent = "uncut";
+            S.uncutBtn.title = "Remove the manual cut from the selected clip "
                 + "and let its seam be derived from the sidecars again";
-            Object.assign(uncutBtn.style, CUT_ROW_BTN, {
+            Object.assign(S.uncutBtn.style, S.CUT_ROW_BTN, {
                 background: "#2a2e36", color: "#e8eaee",
                 border: "1px solid #3a3f48", cursor: "pointer",
             });
-            uncutBtn.addEventListener("click", () => {
-                if (lastHighlight < 0) return;
-                setCut(lastHighlight, { enter: null, exit: null });
+            S.uncutBtn.addEventListener("click", () => {
+                if (S.lastHighlight < 0) return;
+                setCut(S.lastHighlight, { enter: null, exit: null });
             });
             // Split sits beside uncut: it acts on the clip under the
             // playhead, not on either end, so it belongs in the middle.
-            const splitBtn = rowBtn("split", "", () => applyPlayheadSplit());
+            S.splitBtn = S.rowBtn("split", "", () => applyPlayheadSplit());
             function updateCutRow() {
                 const has = selectedHasCut();
-                uncutBtn.style.display = has ? "block" : "none";
+                S.uncutBtn.style.display = has ? "block" : "none";
                 // themePalette() rather than PAL: this can run before
                 // PAL's declaration is reached (temporal dead zone)
                 const P = themePalette();
                 // shown while the playhead is on a clip; dimmed, with the
                 // reason as its tooltip, while it sits on an edge
                 const sp = playheadSplit();
-                splitBtn.style.display = sp ? "block" : "none";
+                S.splitBtn.style.display = sp ? "block" : "none";
                 const spOK = !!sp && !sp.blocked;
-                paintRowBtn(splitBtn, spOK, P);
-                splitBtn.title = spOK
+                paintRowBtn(S.splitBtn, spOK, P);
+                S.splitBtn.title = spOK
                     ? `Split ${sp.name} in two at frame ${sp.at}. Both `
                       + "halves play the same file -- nothing is "
                       + "re-encoded -- and join back-to-back."
                     : sp?.why ?? "";
-                for (const [b, side] of [[cutLeftBtn, "left"],
-                                         [cutRightBtn, "right"]]) {
+                for (const [b, side] of [[S.cutLeftBtn, "left"],
+                                         [S.cutRightBtn, "right"]]) {
                     const t = playheadCut(side);
                     paintRowBtn(b, !!t && !t.blocked, P);
                 }
@@ -3543,42 +3544,42 @@ app.registerExtension({
             // an auto-margined element removes its margins too, which
             // let both cut buttons collapse to the left whenever there
             // was no cut to undo. Spacers hold the edges regardless.
-            const cutSpacer = () => {
+            S.cutSpacer = () => {
                 const d = document.createElement("div");
                 d.style.flex = "1";
                 return d;
             };
-            cutRow.append(cutLeftBtn, cutSpacer(), uncutBtn, splitBtn,
-                          cutSpacer(), cutRightBtn);
-            const progress = tlProgressBar();
-            const dropProgress = tlOnProgress(
+            S.cutRow.append(S.cutLeftBtn, S.cutSpacer(), S.uncutBtn, S.splitBtn,
+                          S.cutSpacer(), S.cutRightBtn);
+            S.progress = tlProgressBar();
+            S.dropProgress = tlOnProgress(
                 () => String(widgetValue("preview_filename", "")
                              || "magik_h3_preview"),
-                progress);
-            container.append(videoWrap, header, progress.el, timelineWrap,
-                             cutRow, infoRow, nextRunRow);
-            videoWrap.append(...vids);
+                S.progress);
+            S.container.append(S.videoWrap, S.header, S.progress.el, S.timelineWrap,
+                             S.cutRow, S.infoRow, S.nextRunRow);
+            S.videoWrap.append(...vids);
 
-            const widget = node.addDOMWidget("mctx_timeline", "div",
-                container, { hideOnZoom: false });
-            widget.serialize = false;
-            widget.options.serialize = false;
-            tlPanWithMiddleButton(container);
-            tlNoSelect(container);
-            const minHeight = 320;
-            widget.computeLayoutSize = () => ({ minHeight, minWidth: 340 });
-            Object.defineProperty(widget, "width", {
+            S.widget = node.addDOMWidget("mctx_timeline", "div",
+                S.container, { hideOnZoom: false });
+            S.widget.serialize = false;
+            S.widget.options.serialize = false;
+            tlPanWithMiddleButton(S.container);
+            tlNoSelect(S.container);
+            S.minHeight = 320;
+            S.widget.computeLayoutSize = () => ({ minHeight: S.minHeight, minWidth: 340 });
+            Object.defineProperty(S.widget, "width", {
                 configurable: true, get: () => undefined, set: () => {},
             });
 
             // A wheel anywhere on the panel zooms the graph, except where
             // the panel uses it itself: the ruler, ctrl+wheel over the
             // strip, and the strip's own sideways scrolling.
-            tlWheelToCanvas(container);
+            tlWheelToCanvas(S.container);
 
             // ---- sequence editing (text widget = source of truth) -----
             function currentLines() {
-                return String(seqWidget.value || "").split("\n");
+                return String(S.seqWidget.value || "").split("\n");
             }
             function setSequence(text) {
                 writeSequence(text);
@@ -3588,10 +3589,10 @@ app.registerExtension({
             // The text alone, for an edit whose refresh and undo step
             // come from the write that follows it (see pinAt).
             function writeSequence(text) {
-                seqWidget.value = text;
-                const seqEl2 = seqWidget.element ?? seqWidget.inputEl;
+                S.seqWidget.value = text;
+                const seqEl2 = S.seqWidget.element ?? S.seqWidget.inputEl;
                 if (seqEl2) seqEl2.value = text;
-                seqWidget.callback?.(text);
+                S.seqWidget.callback?.(text);
             }
             function entryLines() {
                 // indices of entry lines (not comments, not the loop
@@ -3612,7 +3613,7 @@ app.registerExtension({
             // separate switch: it would be a second control for the
             // same fact. Everything that acts on the wrap (end pills,
             // quick playback, the export) reads the text.
-            function loopOn() { return tlSequenceLoops(seqWidget?.value); }
+            function loopOn() { return tlSequenceLoops(S.seqWidget?.value); }
             // The directive's one writer. It rides as the FIRST line, so
             // a glance at the text says the cut is a ring before it says
             // what is in it; reading accepts it anywhere.
@@ -3625,7 +3626,7 @@ app.registerExtension({
             // One writer for cuts, going through the same formatter the
             // server's parser mirrors. `null` clears that side.
             function setCut(i, patch) {
-                const es = tlParseSequence(seqWidget.value);
+                const es = tlParseSequence(S.seqWidget.value);
                 const e = es[i];
                 if (!e || e.gap != null) return;
                 if ("enter" in patch) e.enterOverride = patch.enter;
@@ -3640,7 +3641,7 @@ app.registerExtension({
             // corrections by. `value` undefined clears the override and
             // the join goes back to inheriting the timeline's value.
             function setSeamOpt(i, key, value) {
-                const es = tlParseSequence(seqWidget.value);
+                const es = tlParseSequence(S.seqWidget.value);
                 const e = es[i];
                 if (!e || e.gap != null) return;
                 e.seamOpts = { ...(e.seamOpts || {}) };
@@ -3654,11 +3655,11 @@ app.registerExtension({
                 setSequence(lines.join("\n"));
             }
             function seamOptsAt(i) {
-                const e = tlParseSequence(seqWidget.value)[i];
+                const e = tlParseSequence(S.seqWidget.value)[i];
                 return (e && e.gap == null && e.seamOpts) || {};
             }
             function clearSeamOpts(i) {
-                const es = tlParseSequence(seqWidget.value);
+                const es = tlParseSequence(S.seqWidget.value);
                 const e = es[i];
                 if (!e || e.gap != null || !e.seamOpts
                         || !Object.keys(e.seamOpts).length) {
@@ -3681,7 +3682,7 @@ app.registerExtension({
             // may already have settings of its own.
             function applySeamOptsMap(map) {
                 if (!map) return 0;
-                const es = tlParseSequence(seqWidget.value);
+                const es = tlParseSequence(S.seqWidget.value);
                 const lines = currentLines();
                 const at = entryLines();
                 let n = 0;
@@ -3716,8 +3717,8 @@ app.registerExtension({
             // clip after it (nothing would move), or at either end of a
             // looping cut (a ring cannot start or end on empty space).
             function deleteClip(i) {
-                const es = tlParseSequence(seqWidget.value);
-                const e = es[i], r = lastEntries[i];
+                const es = tlParseSequence(S.seqWidget.value);
+                const e = es[i], r = S.lastEntries[i];
                 if (!e || e.gap != null) return;
                 const clipBefore = es.slice(0, i).some((x) => x.gap == null);
                 const clipAfter = es.slice(i + 1).some((x) => x.gap == null);
@@ -3731,7 +3732,7 @@ app.registerExtension({
                 const lines = currentLines();
                 const map = entryLines();
                 const L = es[i - 1], R = es[i + 1];
-                const rl = lastEntries[i - 1], rr = lastEntries[i + 1];
+                const rl = S.lastEntries[i - 1], rr = S.lastEntries[i + 1];
                 if (L && L.gap == null && L.exitOverride == null
                         && rl?.exit != null) {
                     L.exitOverride = rl.exit;
@@ -3765,26 +3766,26 @@ app.registerExtension({
             }
             // + add: popup MENU of the scoped clip list (the dropdown
             // row is gone); click appends to the sequence end
-            let addMenu = null;
+            S.addMenu = null;
             function closeAddMenu() {
-                addMenu?.remove();
-                addMenu = null;
+                S.addMenu?.remove();
+                S.addMenu = null;
             }
             function openAddMenu() {
-                if (addMenu) {
+                if (S.addMenu) {
                     closeAddMenu();
                     return;
                 }
                 const pop = document.createElement("div");
-                addMenu = pop;
+                S.addMenu = pop;
                 Object.assign(pop.style, {
                     position: "absolute", zIndex: "11",
                     right: "8px", minWidth: "220px", maxWidth: "75%",
-                    top: (header.offsetTop + header.offsetHeight + 4)
+                    top: (S.header.offsetTop + S.header.offsetHeight + 4)
                         + "px",
                     maxHeight: "190px", overflowY: "auto",
-                    background: PAL.rest, color: PAL.text,
-                    border: "1px solid " + PAL.edge,
+                    background: S.PAL.rest, color: S.PAL.text,
+                    border: "1px solid " + S.PAL.edge,
                     borderRadius: "5px", padding: "4px",
                     font: "11px sans-serif",
                     boxShadow: "0 4px 14px rgba(0,0,0,0.45)",
@@ -3798,12 +3799,12 @@ app.registerExtension({
                 populatePicker();
                 const fill = () => {
                     pop.replaceChildren();
-                    const values = Array.from(picker.options)
+                    const values = Array.from(S.picker.options)
                         .map((o) => o.value);
                     if (!values.length) {
                         const n = document.createElement("div");
                         n.textContent = "no clips in scope";
-                        n.style.color = PAL.sub;
+                        n.style.color = S.PAL.sub;
                         n.style.padding = "3px 5px";
                         pop.appendChild(n);
                     }
@@ -3817,12 +3818,12 @@ app.registerExtension({
                             overflow: "hidden", textOverflow: "ellipsis",
                         });
                         it.addEventListener("mouseenter", () =>
-                            it.style.background = PAL.active);
+                            it.style.background = S.PAL.active);
                         it.addEventListener("mouseleave", () =>
                             it.style.background = "none");
                         it.addEventListener("click", () => {
                             const text =
-                                String(seqWidget.value || "").trimEnd();
+                                String(S.seqWidget.value || "").trimEnd();
                             setSequence(text ? text + "\n" + v : v);
                             closeAddMenu();
                         });
@@ -3834,13 +3835,13 @@ app.registerExtension({
                 // since page load): rescan in the background and re-fill
                 // this same menu if it is still the open one
                 void rescanPickerClips().then(() => {
-                    if (addMenu === pop) fill();
+                    if (S.addMenu === pop) fill();
                 }, () => {});
-                container.appendChild(pop);
+                S.container.appendChild(pop);
                 setTimeout(() => document.addEventListener(
                     "click", closeAddMenu, { once: true }), 0);
             }
-            addBtn.addEventListener("click", (ev) => {
+            S.addBtn.addEventListener("click", (ev) => {
                 ev.stopPropagation();
                 openAddMenu();
             });
@@ -3848,30 +3849,30 @@ app.registerExtension({
             function gapFromX(clientX) {
                 // insertion gap by block midpoints, in screen px (both
                 // sides of the compare share the zoom scale)
-                for (let k = 0; k < blockEls.length; k++) {
-                    const r = blockEls[k].getBoundingClientRect();
+                for (let k = 0; k < S.blockEls.length; k++) {
+                    const r = S.blockEls[k].getBoundingClientRect();
                     if (clientX < r.left + r.width / 2) return k;
                 }
-                return blockEls.length;
+                return S.blockEls.length;
             }
             function showDropLineAtGap(j) {
                 let cx;
-                if (!blockEls.length) {
+                if (!S.blockEls.length) {
                     cx = 4.5;
-                } else if (j >= blockEls.length) {
-                    const b = blockEls[blockEls.length - 1];
+                } else if (j >= S.blockEls.length) {
+                    const b = S.blockEls[S.blockEls.length - 1];
                     cx = b.offsetLeft + b.offsetWidth + 1.5;
                 } else {
-                    cx = blockEls[j].offsetLeft - 1.5;
+                    cx = S.blockEls[j].offsetLeft - 1.5;
                 }
-                dropLine.style.left = Math.max(0, cx - 4.5) + "px";
-                dropLine.style.display = "block";
+                S.dropLine.style.left = Math.max(0, cx - 4.5) + "px";
+                S.dropLine.style.display = "block";
             }
             // the timeline's reference resolution: the first clip that
             // knows its dimensions. Null when the strip is empty or
             // nothing is probeable (then anything goes).
             async function timelineDims() {
-                const entries = tlParseSequence(seqWidget.value);
+                const entries = tlParseSequence(S.seqWidget.value);
                 for (const e of entries) {
                     const d = await tlClipDims(e.clip);
                     if (d) return d;
@@ -3903,27 +3904,27 @@ app.registerExtension({
                     } catch (e2) { /* toast API absent */ }
                 }
             }
-            strip.addEventListener("dragover", (ev) => {
+            S.strip.addEventListener("dragover", (ev) => {
                 if (!externalDragKind(ev)) return;
                 ev.preventDefault();
                 ev.stopPropagation();
                 ev.dataTransfer.dropEffect = "copy";
                 showDropLineAtGap(gapFromX(ev.clientX));
             });
-            strip.addEventListener("dragleave", (ev) => {
+            S.strip.addEventListener("dragleave", (ev) => {
                 if (!externalDragKind(ev)) return;
                 if (ev.relatedTarget &&
-                        strip.contains(ev.relatedTarget)) {
+                        S.strip.contains(ev.relatedTarget)) {
                     return;
                 }
-                dropLine.style.display = "none";
+                S.dropLine.style.display = "none";
             });
-            strip.addEventListener("drop", (ev) => {
+            S.strip.addEventListener("drop", (ev) => {
                 const kind = externalDragKind(ev);
                 if (!kind) return;
                 ev.preventDefault();
                 ev.stopPropagation();
-                dropLine.style.display = "none";
+                S.dropLine.style.display = "none";
                 const j = gapFromX(ev.clientX);
                 const assets = kind === "artius"
                     ? readArtiusAssets(ev) : null;
@@ -3932,26 +3933,26 @@ app.registerExtension({
             });
 
             // ---- preview playback -------------------------------------
-            let playlist = [];
-            let lastPlaylistSig = "";
-            let playIdx = -1;
-            let act = 0;      // which of the two videos is on screen
-            let rafId = null;
+            S.playlist = [];
+            S.lastPlaylistSig = "";
+            S.playIdx = -1;
+            S.act = 0;      // which of the two videos is on screen
+            S.rafId = null;
 
             // The user's mute choice, tracked separately from autoplay
             // fallback muting -- copying .muted between the twin videos
             // let one fallback mute stick forever (the self-muting bug).
-            let wantMuted = false;
-            for (const v of vids) {
+            S.wantMuted = false;
+            for (const v of S.vids) {
                 v.addEventListener("volumechange", () => {
-                    if (v === vids[act] && !v._progMute) {
-                        wantMuted = v.muted;
+                    if (v === S.vids[S.act] && !v._progMute) {
+                        S.wantMuted = v.muted;
                     }
                 });
             }
             function tryPlay(v) {
                 v._progMute = true;
-                v.muted = wantMuted;
+                v.muted = S.wantMuted;
                 setTimeout(() => { v._progMute = false; }, 60);
                 v.play().catch(() => {
                     // autoplay policy: retry muted, but never let this
@@ -3964,19 +3965,19 @@ app.registerExtension({
             }
 
             function showActive() {
-                vids.forEach((v, k) => {
-                    const on = k === act;
+                S.vids.forEach((v, k) => {
+                    const on = k === S.act;
                     v.controls = on;
                     v.style.opacity = on ? "1" : "0";
                     v.style.pointerEvents = on ? "auto" : "none";
                 });
             }
             function globalFrame() {
-                const v = vids[act];
-                if (usingSingle && single) return v.currentTime * TL_FPS;
-                if (playIdx >= 0 && playlist[playIdx]) {
-                    return cumStarts[playIdx] + v.currentTime * TL_FPS -
-                        playlist[playIdx].enter;
+                const v = S.vids[S.act];
+                if (S.usingSingle && S.single) return v.currentTime * TL_FPS;
+                if (S.playIdx >= 0 && S.playlist[S.playIdx]) {
+                    return S.cumStarts[S.playIdx] + v.currentTime * TL_FPS -
+                        S.playlist[S.playIdx].enter;
                 }
                 return null;
             }
@@ -3984,30 +3985,30 @@ app.registerExtension({
             // still the OLD position -- drawing the playhead from it
             // makes the line flash backwards on every cross-clip jump.
             // seekTargetF overrides the display until the seek settles.
-            let seekTargetF = null;
-            for (const v of vids) {
+            S.seekTargetF = null;
+            for (const v of S.vids) {
                 v.addEventListener("seeked", () => {
                     // clear the override only when the seek actually
                     // LANDED at the target -- the metadata enter-seek
                     // of a still-loading clip also fires 'seeked', and
                     // clearing on it made the playhead jump back to
                     // the stale position on every watcher tick
-                    if (v !== vids[act] || seekTargetF === null) return;
+                    if (v !== S.vids[S.act] || S.seekTargetF === null) return;
                     const gf = globalFrame();
                     if (gf !== null &&
-                            Math.abs(gf - seekTargetF) < 1) {
-                        seekTargetF = null;
+                            Math.abs(gf - S.seekTargetF) < 1) {
+                        S.seekTargetF = null;
                     }
                 });
             }
             function displayFrame() {
-                if (seekTargetF !== null) {
+                if (S.seekTargetF !== null) {
                     const gf = globalFrame();
-                    if (gf !== null && Math.abs(gf - seekTargetF) < 1) {
-                        seekTargetF = null;
+                    if (gf !== null && Math.abs(gf - S.seekTargetF) < 1) {
+                        S.seekTargetF = null;
                         return gf;
                     }
-                    return seekTargetF;
+                    return S.seekTargetF;
                 }
                 return globalFrame();
             }
@@ -4015,17 +4016,17 @@ app.registerExtension({
             // videos are paused and hidden (the wrap behind them is
             // black, which is exactly what the built preview shows) and
             // the playhead is driven by the clock until the gap is spent.
-            let gapTimer = null;
-            let gapRaf = 0;
+            S.gapTimer = null;
+            S.gapRaf = 0;
             // a gap is PLAYING while its clock runs -- both videos are
             // paused then, so "is it playing?" has to ask this too
-            let gapRunning = false;
-            let gapAt = 0;              // the frame the gap clock is on
+            S.gapRunning = false;
+            S.gapAt = 0;              // the frame the gap clock is on
             function stopGapClock() {
-                clearTimeout(gapTimer);
-                cancelAnimationFrame(gapRaf);
-                if (gapRunning) {
-                    gapRunning = false;
+                clearTimeout(S.gapTimer);
+                cancelAnimationFrame(S.gapRaf);
+                if (S.gapRunning) {
+                    S.gapRunning = false;
                     updateButtons();
                 }
             }
@@ -4033,43 +4034,43 @@ app.registerExtension({
             // (and the ruler) carries on from there
             function pauseGap() {
                 stopGapClock();
-                seekTargetF = gapAt;
-                heldFrame = gapAt;
-                setPlayhead(gapAt);
+                S.seekTargetF = S.gapAt;
+                S.heldFrame = S.gapAt;
+                setPlayhead(S.gapAt);
             }
             function playGap(i, offset = 0, autoplay = true) {
-                const item = playlist[i];
+                const item = S.playlist[i];
                 const total = Math.max(0, (item.gap ?? 0) - offset);
-                for (const v of vids) {
+                for (const v of S.vids) {
                     v.pause();
                     v.style.visibility = "hidden";
                 }
                 highlight(i);
-                seekTargetF = null;
-                gapAt = cumStarts[i] + offset;
-                setPlayhead(gapAt);
+                S.seekTargetF = null;
+                S.gapAt = S.cumStarts[i] + offset;
+                setPlayhead(S.gapAt);
                 // Load the clip on the far side WHILE the blank runs.
                 // Without this the gap ends onto an empty <video>, which
                 // has to start loading from scratch -- playback stalls
                 // there instead of continuing across.
-                preloadInto(vids[1 - act],
-                            playlist[i + 1] ?? (loopOn() ? playlist[0]
+                preloadInto(S.vids[1 - S.act],
+                            S.playlist[i + 1] ?? (loopOn() ? S.playlist[0]
                                                         : undefined));
                 if (!autoplay) return;
                 const t0 = performance.now();
                 const tick = () => {
                     const done = (performance.now() - t0) / 1000 * TL_FPS;
-                    gapAt = cumStarts[i] + offset + Math.min(done, total);
-                    setPlayhead(gapAt);
-                    if (done < total) gapRaf = requestAnimationFrame(tick);
+                    S.gapAt = S.cumStarts[i] + offset + Math.min(done, total);
+                    setPlayhead(S.gapAt);
+                    if (done < total) S.gapRaf = requestAnimationFrame(tick);
                 };
-                gapRaf = requestAnimationFrame(tick);
-                gapRunning = true;
+                S.gapRaf = requestAnimationFrame(tick);
+                S.gapRunning = true;
                 updateButtons();
-                gapTimer = setTimeout(() => {
-                    cancelAnimationFrame(gapRaf);
-                    gapRunning = false;
-                    for (const v of vids) v.style.visibility = "";
+                S.gapTimer = setTimeout(() => {
+                    cancelAnimationFrame(S.gapRaf);
+                    S.gapRunning = false;
+                    for (const v of S.vids) v.style.visibility = "";
                     playAt(i + 1);
                 }, (total / TL_FPS) * 1000);
             }
@@ -4081,14 +4082,14 @@ app.registerExtension({
             // space. The server sends one luma gain per frame (the three
             // channel gains agree to ~0.001 on real joins), and this
             // rides the playhead loop that already exists.
-            let seamFix = {};
-            let seamFixSig = null;
+            S.seamFix = {};
+            S.seamFixSig = null;
             function levelFilterFor(idx, timeSec) {
-                if (usingSingle) return "";      // already baked into the build
+                if (S.usingSingle) return "";      // already baked into the build
                 if (widgetValue("level_lock", true) === false) return "";
-                const g = seamFix[idx]?.gains;
+                const g = S.seamFix[idx]?.gains;
                 if (!g || !g.length) return "";
-                const item = playlist[idx];
+                const item = S.playlist[idx];
                 if (!item) return "";
                 const f = Math.round(timeSec * TL_FPS) - (item.enter || 0);
                 if (f < 0 || f >= g.length) return "";
@@ -4097,20 +4098,20 @@ app.registerExtension({
                     ? `brightness(${k.toFixed(5)})` : "";
             }
             function paintLevelFilter() {
-                const v = vids[act];
+                const v = S.vids[S.act];
                 if (!v) return;
-                const want = playIdx >= 0
-                    ? levelFilterFor(playIdx, v.currentTime || 0) : "";
+                const want = S.playIdx >= 0
+                    ? levelFilterFor(S.playIdx, v.currentTime || 0) : "";
                 if (v.style.filter !== want) v.style.filter = want;
-                const other = vids[1 - act];
+                const other = S.vids[1 - S.act];
                 if (other && other.style.filter) other.style.filter = "";
             }
             function clearLevelFilter() {
-                for (const v of vids) {
+                for (const v of S.vids) {
                     if (v.style.filter) v.style.filter = "";
                 }
             }
-            let seamSeq = 0;
+            S.seamSeq = 0;
             async function loadSeamLevels(entries) {
                 // an empty strip has no joins to measure, and asking
                 // anyway makes the server refuse an empty sequence --
@@ -4122,26 +4123,26 @@ app.registerExtension({
                 const sig = JSON.stringify([
                     entries.map((e) => [e.clip, e.gap, e.enter, e.exit]),
                     widgetValue("level_lock_frames", 12)]);
-                if (sig === seamFixSig) return;
-                const mine = ++seamSeq;
+                if (sig === S.seamFixSig) return;
+                const mine = ++S.seamSeq;
                 try {
                     const resp = await api.fetchApi("/magik/h3/seam_levels", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
-                            sequence: seqWidget.value,
+                            sequence: S.seqWidget.value,
                             level_lock_frames:
                                 widgetValue("level_lock_frames", 12),
                         }),
                     });
-                    if (!resp.ok || mine !== seamSeq) return;
+                    if (!resp.ok || mine !== S.seamSeq) return;
                     const raw = await resp.json();
-                    if (mine !== seamSeq || raw?.error) return;
-                    seamFix = {};
+                    if (mine !== S.seamSeq || raw?.error) return;
+                    S.seamFix = {};
                     for (const [k, v] of Object.entries(raw)) {
-                        seamFix[Number(k)] = v;
+                        S.seamFix[Number(k)] = v;
                     }
-                    seamFixSig = sig;
+                    S.seamFixSig = sig;
                     paintSeamTitles();
                 } catch (err) {
                     /* measurement is advisory: playback must not depend
@@ -4149,7 +4150,7 @@ app.registerExtension({
                 }
             }
             function seamNote(i) {
-                const s = seamFix[i];
+                const s = S.seamFix[i];
                 if (!s) return "";
                 const bits = [`seam: ${s.reads_as}`];
                 if (s.step != null) bits.push(`step ${s.step > 0 ? "+" : ""}`
@@ -4162,9 +4163,9 @@ app.registerExtension({
                 return "\n" + bits.join("\n");
             }
             function paintSeamTitles() {
-                for (const el of linkEls) {
+                for (const el of S.linkEls) {
                     const i = Number(el.dataset?.magikSeam);
-                    if (!Number.isFinite(i) || !seamFix[i]) continue;
+                    if (!Number.isFinite(i) || !S.seamFix[i]) continue;
                     const base = el.dataset.magikBaseTitle ?? el.title ?? "";
                     el.dataset.magikBaseTitle = base;
                     el.title = base + seamNote(i);
@@ -4172,10 +4173,10 @@ app.registerExtension({
             }
 
             function watchBoundary() {
-                cancelAnimationFrame(rafId);
+                cancelAnimationFrame(S.rafId);
                 const tick = () => {
-                    const item = playlist[playIdx];
-                    const v = vids[act];
+                    const item = S.playlist[S.playIdx];
+                    const v = S.vids[S.act];
                     if (!item) return;
                     setPlayhead(displayFrame());
                     paintLevelFilter();
@@ -4183,56 +4184,56 @@ app.registerExtension({
                     if (item.exit !== null &&
                         v.currentTime >= item.exit / TL_FPS -
                             0.5 / TL_FPS) {
-                        playAt(playIdx + 1);
+                        playAt(S.playIdx + 1);
                         return;
                     }
-                    rafId = requestAnimationFrame(tick);
+                    S.rafId = requestAnimationFrame(tick);
                 };
-                rafId = requestAnimationFrame(tick);
+                S.rafId = requestAnimationFrame(tick);
             }
             function playAt(i, offset = 0, autoplay = true) {
                 // a looping cut wraps: running off the end starts over,
                 // through the wrap cut (already in the playlist's
                 // enters/exits), which is the seam to be listening for
-                if (i >= playlist.length && i > 0 && playlist.length
+                if (i >= S.playlist.length && i > 0 && S.playlist.length
                         && loopOn()) {
                     playAt(0, 0, autoplay);
                     return;
                 }
-                if (i < 0 || i >= playlist.length) {
+                if (i < 0 || i >= S.playlist.length) {
                     // Running off the end must STOP the picture. Without
                     // this the last clip's <video> kept rolling past its
                     // exit cut to the file's real end -- the cut looked
                     // ignored in quick play even though the model had it.
-                    playIdx = -1;
-                    cancelAnimationFrame(rafId);
+                    S.playIdx = -1;
+                    cancelAnimationFrame(S.rafId);
                     stopGapClock();
-                    for (const v of vids) v.pause();
+                    for (const v of S.vids) v.pause();
                     clearLevelFilter();
                     return;
                 }
-                usingSingle = false;
-                playIdx = i;
+                S.usingSingle = false;
+                S.playIdx = i;
                 stopGapClock();
-                for (const v of vids) v.style.visibility = "";
-                if (playlist[i].gap != null) {
+                for (const v of S.vids) v.style.visibility = "";
+                if (S.playlist[i].gap != null) {
                     playGap(i, offset, autoplay);
                     return;
                 }
-                seekTargetF = cumStarts[i] + offset;
-                const item = playlist[i];
-                const standby = vids[1 - act];
+                S.seekTargetF = S.cumStarts[i] + offset;
+                const item = S.playlist[i];
+                const standby = S.vids[1 - S.act];
                 if (standby._item === item && standby.readyState >= 1) {
-                    vids[act].pause();
-                    act = 1 - act;    // the hop: already loaded + seeked
-                } else if (vids[act]._item !== item) {
+                    S.vids[S.act].pause();
+                    S.act = 1 - S.act;    // the hop: already loaded + seeked
+                } else if (S.vids[S.act]._item !== item) {
                     // NOT already loading this item: repeated calls
                     // while scrubbing must not re-set src (that
                     // restarts the load every pointermove and it never
                     // finishes)
-                    preloadInto(vids[act], item);
+                    preloadInto(S.vids[S.act], item);
                 }
-                const v = vids[act];
+                const v = S.vids[S.act];
                 const want = (item.enter + offset) / TL_FPS;
                 if (v.readyState >= 1) {
                     if (Math.abs(v.currentTime - want) > 0.02) {
@@ -4248,19 +4249,19 @@ app.registerExtension({
                 showActive();
                 highlight(i);
                 if (autoplay) tryPlay(v);
-                preloadInto(vids[1 - act],
-                            playlist[i + 1] ?? (loopOn() ? playlist[0]
+                preloadInto(S.vids[1 - S.act],
+                            S.playlist[i + 1] ?? (loopOn() ? S.playlist[0]
                                                         : undefined));
                 watchBoundary();
             }
-            for (const v of vids) {
+            for (const v of S.vids) {
                 v.addEventListener("ended", () => {
                     // MODE check, not existence: `single` is non-null
                     // whenever a full build was merely adopted, and
                     // that must not stop QUICK playback from advancing
-                    if (vids[act] === v && playIdx >= 0 &&
-                            !usingSingle) {
-                        playAt(playIdx + 1);
+                    if (S.vids[S.act] === v && S.playIdx >= 0 &&
+                            !S.usingSingle) {
+                        playAt(S.playIdx + 1);
                     }
                 });
             }
@@ -4270,11 +4271,11 @@ app.registerExtension({
             // the export -- same code path). The per-clip double buffer
             // above is the instant "quick" mode and the fallback when
             // the route is unavailable.
-            let single = null;       // {url, starts:[frame...]}
-            let usingSingle = false; // which mode is on screen
+            S.single = null;       // {url, starts:[frame...]}
+            S.usingSingle = false; // which mode is on screen
             function setChip(text, color) {
-                stateChip.textContent = text;
-                stateChip.style.color = color;
+                S.stateChip.textContent = text;
+                S.stateChip.style.color = color;
             }
             function widgetValue(name, fallback) {
                 return node.widgets?.find((w) => w.name === name)
@@ -4293,7 +4294,7 @@ app.registerExtension({
             // listed every folder, and previews/exports were written to
             // the output root. Follow the wire instead, exactly as the
             // Result Preview resolves a save node's folder.
-            let folderUnreadable = false;
+            S.folderUnreadable = false;
             function folderValue() {
                 const v = rpWidgetValue(node, "base_folder");
                 if (v == null) {
@@ -4301,8 +4302,8 @@ app.registerExtension({
                     // the honest answer -- offering too many clips beats
                     // silently scoping to the wrong folder -- but say it
                     // once, or it just looks broken.
-                    if (!folderUnreadable) {
-                        folderUnreadable = true;
+                    if (!S.folderUnreadable) {
+                        S.folderUnreadable = true;
                         console.warn("[magik h3] Timeline #" + node.id +
                             ": base_folder is wired from something this "
                             + "widget cannot read, so clip scoping is "
@@ -4340,12 +4341,12 @@ app.registerExtension({
                 // null rather than asking keeps an empty timeline from
                 // refusing on every repaint; callers read it as "no
                 // preview", which is what an empty strip has.
-                if (!tlParseSequence(seqWidget.value).length) return null;
+                if (!tlParseSequence(S.seqWidget.value).length) return null;
                 const resp = await api.fetchApi("/magik/h3/preview_cut", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
-                        sequence: seqWidget.value, crf: crfValue(),
+                        sequence: S.seqWidget.value, crf: crfValue(),
                         base_folder: folderValue(),
                         preview_filename:
                             widgetValue("preview_filename", ""),
@@ -4358,7 +4359,7 @@ app.registerExtension({
             function adoptSingle(d) {
                 // one overwritten file per node: the URL only changes via
                 // the content key, so ?v= is what defeats the browser cache
-                single = {
+                S.single = {
                     url: api.apiURL(
                         `/view?filename=${encodeURIComponent(d.filename)}` +
                         `&subfolder=${encodeURIComponent(d.subfolder)}` +
@@ -4369,18 +4370,18 @@ app.registerExtension({
                 setChip("full built ✓", "#4d9960");
                 updateModeButtons(); // full supersedes quick
             }
-            let exportSeq = 0;
+            S.exportSeq = 0;
             async function doExport() {
-                const seq = ++exportSeq;
-                exportBtn.disabled = true;
-                exportBtn.textContent = "⏳ export";
-                progress.arm("preparing…");
+                const seq = ++S.exportSeq;
+                S.exportBtn.disabled = true;
+                S.exportBtn.textContent = "⏳ export";
+                S.progress.arm("preparing…");
                 try {
                     const resp = await api.fetchApi("/magik/h3/export", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
-                            sequence: seqWidget.value, crf: crfValue(),
+                            sequence: S.seqWidget.value, crf: crfValue(),
                             base_folder: folderValue(),
                             preview_filename:
                                 widgetValue("preview_filename", ""),
@@ -4392,8 +4393,8 @@ app.registerExtension({
                     if (!resp.ok) throw new Error(await resp.text());
                     const d = await resp.json();
                     tldbg("exported:", d.path);
-                    exportBtn.textContent = "✓ exported";
-                    exportBtn.title = "Last export: " + d.path;
+                    S.exportBtn.textContent = "✓ exported";
+                    S.exportBtn.title = "Last export: " + d.path;
                     app.extensionManager?.toast?.add?.({
                         severity: "success", summary: "Cut exported",
                         detail: d.path, life: 4000,
@@ -4403,53 +4404,53 @@ app.registerExtension({
                     void probeFull();
                 } catch (err) {
                     tldbg("export failed:", err);
-                    exportBtn.textContent = "✗ export";
+                    S.exportBtn.textContent = "✗ export";
                     app.extensionManager?.toast?.add?.({
                         severity: "error", summary: "Export failed",
                         detail: String(err?.message ?? err), life: 6000,
                     });
                 } finally {
-                    progress.hide();
+                    S.progress.hide();
                 }
-                exportBtn.disabled = false;
+                S.exportBtn.disabled = false;
                 setTimeout(() => {
-                    if (seq === exportSeq) exportBtn.textContent = "⇪ export";
+                    if (seq === S.exportSeq) S.exportBtn.textContent = "⇪ export";
                 }, 2500);
             }
-            exportBtn.addEventListener("click", () => void doExport());
-            let probeSeq = 0;
+            S.exportBtn.addEventListener("click", () => void doExport());
+            S.probeSeq = 0;
             async function probeFull() {
-                const seq = ++probeSeq;
+                const seq = ++S.probeSeq;
                 try {
                     const d = await previewApi(true);
-                    if (seq !== probeSeq) return;
+                    if (seq !== S.probeSeq) return;
                     if (d?.cached) adoptSingle(d);
                     else setChip("", "#9aa1ac");
                 } catch {
-                    if (seq === probeSeq) setChip("", "#9aa1ac");
+                    if (seq === S.probeSeq) setChip("", "#9aa1ac");
                 }
             }
             function watchSingle() {
-                cancelAnimationFrame(rafId);
+                cancelAnimationFrame(S.rafId);
                 const tick = () => {
-                    if (!single || !usingSingle) return;
+                    if (!S.single || !S.usingSingle) return;
                     const f = displayFrame() ?? 0;
                     setPlayhead(f);
                     let idx = 0;
-                    single.starts.forEach((s, k) => {
+                    S.single.starts.forEach((s, k) => {
                         if (f >= s - 0.5) idx = k;
                     });
                     highlight(idx);
-                    rafId = requestAnimationFrame(tick);
+                    S.rafId = requestAnimationFrame(tick);
                 };
-                rafId = requestAnimationFrame(tick);
+                S.rafId = requestAnimationFrame(tick);
             }
             function ensureSingleSrc(cb) {
-                const v = vids[act];
-                if (v._single !== single.url) {
-                    v._single = single.url;
+                const v = S.vids[S.act];
+                if (v._single !== S.single.url) {
+                    v._single = S.single.url;
                     v._item = null;
-                    v.src = single.url;
+                    v.src = S.single.url;
                     v.addEventListener("loadedmetadata", cb, { once: true });
                 } else {
                     cb();
@@ -4463,10 +4464,10 @@ app.registerExtension({
             // put the right file in the element, then set the time
             // directly. Used while dragging a cut handle.
             function seekSourceFrame(idx, srcF) {
-                const item = playlist[idx];
+                const item = S.playlist[idx];
                 if (!item || item.gap != null) return;
-                usingSingle = false;
-                const v = vids[act];
+                S.usingSingle = false;
+                const v = S.vids[S.act];
                 const t = Math.max(0, srcF) / TL_FPS;
                 const put = () => {
                     // a later request may have replaced the src
@@ -4494,37 +4495,37 @@ app.registerExtension({
                 // while the cursor sat on a gap left the picture hidden
                 // and the preview stayed black. playAt used to clear
                 // this; nothing did once the scrub stopped calling it.
-                for (const vv of vids) vv.style.visibility = "";
+                for (const vv of S.vids) vv.style.visibility = "";
                 showActive();
             }
 
 
             function clipAt(f) {
                 let k = 0;
-                cumStarts.forEach((s, i) => { if (f >= s) k = i; });
+                S.cumStarts.forEach((s, i) => { if (f >= s) k = i; });
                 return k;
             }
             function playSingleFrame(f) {
-                usingSingle = true;
-                seekTargetF = f;
+                S.usingSingle = true;
+                S.seekTargetF = f;
                 ensureSingleSrc(() => {
-                    const v = vids[act];
+                    const v = S.vids[S.act];
                     v.currentTime = f / TL_FPS;
                     tryPlay(v);
                     watchSingle();
                 });
             }
             function playSingle(i) {
-                playSingleFrame(single.starts[i] ?? 0);
+                playSingleFrame(S.single.starts[i] ?? 0);
             }
             async function ensureFullBuilt() {
-                if (single) return true;
-                fullBtn.disabled = true;
-                fullBtn.textContent = "⏳ building";
+                if (S.single) return true;
+                S.fullBtn.disabled = true;
+                S.fullBtn.textContent = "⏳ building";
                 setChip("building…", "#c9973b");
                 // armed at zero: a build served straight from cache
                 // reports nothing at all, and a blank bar looks stalled
-                progress.arm("preparing…");
+                S.progress.arm("preparing…");
                 try {
                     const d = await previewApi(false);
                     if (d) adoptSingle(d);
@@ -4533,11 +4534,11 @@ app.registerExtension({
                     tldbg("full preview failed; quick fallback:", err);
                     setChip("✗ build failed", "#de5b5b");
                 } finally {
-                    progress.hide();
+                    S.progress.hide();
                 }
-                fullBtn.disabled = false;
-                fullBtn.textContent = "▶ full";
-                return !!single;
+                S.fullBtn.disabled = false;
+                S.fullBtn.textContent = "▶ full";
+                return !!S.single;
             }
             async function playFull(i) {
                 if (await ensureFullBuilt()) playSingle(i);
@@ -4550,15 +4551,15 @@ app.registerExtension({
                     playSingleFrame(f);
                     return;
                 }
-                if (!cumStarts.length) return;
+                if (!S.cumStarts.length) return;
                 const k = clipAt(f);
-                playAt(k, f - cumStarts[k]);
+                playAt(k, f - S.cumStarts[k]);
             }
             // Where playback picks up. At (or one frame from) the end
             // there is nothing left to resume into, so rewind instead.
             function resumeFrame() {
-                const f = displayFrame() ?? heldFrame;
-                const last = Math.max(totalFrames - 1, 0);
+                const f = displayFrame() ?? S.heldFrame;
+                const last = Math.max(S.totalFrames - 1, 0);
                 if (f == null || !Number.isFinite(f) || f >= last - 1) {
                     return 0;
                 }
@@ -4567,55 +4568,55 @@ app.registerExtension({
             // quick/full buttons double as play/pause toggles for their
             // own mode; pressing the other mode's button switches mode
             function activeStarted() {
-                return usingSingle
-                    ? (single && vids[act]._single === single.url)
-                    : playIdx >= 0;
+                return S.usingSingle
+                    ? (S.single && S.vids[S.act]._single === S.single.url)
+                    : S.playIdx >= 0;
             }
             // Once a full build exists it supersedes quick -- same cut,
             // seamless -- so the lesser button just adds noise. It stays
             // while quick is the mode actually playing, or there would be
             // no way to pause it.
             function updateModeButtons() {
-                const quickInUse = !usingSingle && playIdx >= 0;
-                quickBtn.style.display = single && !quickInUse ? "none" : "";
+                const quickInUse = !S.usingSingle && S.playIdx >= 0;
+                S.quickBtn.style.display = S.single && !quickInUse ? "none" : "";
             }
             function isPlaying() {
-                return gapRunning || (activeStarted() && !vids[act].paused);
+                return S.gapRunning || (activeStarted() && !S.vids[S.act].paused);
             }
             function updateButtons() {
                 const playing = isPlaying();
-                quickBtn.textContent =
-                    !usingSingle && playing ? "⏸ quick" : "▶ quick";
-                if (!fullBtn.disabled) {
-                    fullBtn.textContent =
-                        usingSingle && playing ? "⏸ full" : "▶ full";
+                S.quickBtn.textContent =
+                    !S.usingSingle && playing ? "⏸ quick" : "▶ quick";
+                if (!S.fullBtn.disabled) {
+                    S.fullBtn.textContent =
+                        S.usingSingle && playing ? "⏸ full" : "▶ full";
                 }
                 updateModeButtons();
             }
-            for (const v of vids) {
+            for (const v of S.vids) {
                 v.addEventListener("play", updateButtons);
                 v.addEventListener("pause", updateButtons);
             }
             function toggleQuick() {
-                const v = vids[act];
+                const v = S.vids[S.act];
                 // inside empty space both videos are paused and a clock
                 // runs: pause that, and resume from where it stopped
-                if (gapRunning) {
+                if (S.gapRunning) {
                     pauseGap();
                     return;
                 }
-                if (!usingSingle && playIdx >= 0
-                        && playlist[playIdx]?.gap == null) {
+                if (!S.usingSingle && S.playIdx >= 0
+                        && S.playlist[S.playIdx]?.gap == null) {
                     if (v.paused) tryPlay(v);
                     else v.pause();
                     return;
                 }
-                if (!cumStarts.length) return;
+                if (!S.cumStarts.length) return;
                 const f = resumeFrame();
                 const k = clipAt(f);
-                playAt(k, f - cumStarts[k]);
+                playAt(k, f - S.cumStarts[k]);
             }
-            quickBtn.addEventListener("click", toggleQuick);
+            S.quickBtn.addEventListener("click", toggleQuick);
             // Spacebar (see TL_SPACE): pause whatever is playing; else
             // play from the playhead -- the full build when there is a
             // current one (never started by Space: a build takes a while
@@ -4628,19 +4629,19 @@ app.registerExtension({
             // next press paused. Pausing stops every player and the gap
             // clock, whichever of them was running.
             function spaceToggle() {
-                if (gapRunning || vids.some((v) => !v.paused)) {
-                    if (gapRunning) pauseGap();
-                    for (const v of vids) v.pause();
+                if (S.gapRunning || S.vids.some((v) => !v.paused)) {
+                    if (S.gapRunning) pauseGap();
+                    for (const v of S.vids) v.pause();
                     updateButtons();
                     return;
                 }
-                if (single) fullBtn.click();
+                if (S.single) S.fullBtn.click();
                 else toggleQuick();
             }
-            TL_SPACE.set(node, { node, el: container, toggle: spaceToggle });
-            fullBtn.addEventListener("click", () => {
-                const v = vids[act];
-                if (usingSingle && single && v._single === single.url) {
+            TL_SPACE.set(node, { node, el: S.container, toggle: spaceToggle });
+            S.fullBtn.addEventListener("click", () => {
+                const v = S.vids[S.act];
+                if (S.usingSingle && S.single && v._single === S.single.url) {
                     if (v.paused) {
                         tryPlay(v);
                         watchSingle();
@@ -4654,72 +4655,72 @@ app.registerExtension({
 
             // ---- ruler scrubbing (both modes, keeps paused state) -----
             function seekGlobal(f) {
-                f = Math.max(0, Math.min(f, Math.max(totalFrames - 1, 0)));
-                const wasPlaying = activeStarted() && !vids[act].paused;
-                seekTargetF = f;
-                if (usingSingle && single) {
+                f = Math.max(0, Math.min(f, Math.max(S.totalFrames - 1, 0)));
+                const wasPlaying = activeStarted() && !S.vids[S.act].paused;
+                S.seekTargetF = f;
+                if (S.usingSingle && S.single) {
                     ensureSingleSrc(() => {
-                        vids[act].currentTime = f / TL_FPS;
+                        S.vids[S.act].currentTime = f / TL_FPS;
                         watchSingle();
                     });
                     setPlayhead(f);
                     return;
                 }
                 let k = 0;
-                cumStarts.forEach((s, i2) => { if (f >= s) k = i2; });
-                const off = f - cumStarts[k];
-                if (k === playIdx && vids[act].readyState >= 1) {
-                    vids[act].currentTime =
-                        (playlist[k].enter + off) / TL_FPS;
+                S.cumStarts.forEach((s, i2) => { if (f >= s) k = i2; });
+                const off = f - S.cumStarts[k];
+                if (k === S.playIdx && S.vids[S.act].readyState >= 1) {
+                    S.vids[S.act].currentTime =
+                        (S.playlist[k].enter + off) / TL_FPS;
                 } else {
                     // scrubbing must not start playback by itself
                     playAt(k, off, wasPlaying);
                 }
                 setPlayhead(f);
             }
-            let scrubbing = false;
+            S.scrubbing = false;
             function scrubTo(ev) {
                 // rect is in SCREEN px but offsetLeft math is LAYOUT px;
                 // the canvas zoom CSS-scales the widget, so divide it out
-                const r = ruler.getBoundingClientRect();
-                const scale = r.width / (ruler.offsetWidth || 1) || 1;
-                const x = (ev.clientX - r.left) / scale + strip.scrollLeft;
+                const r = S.ruler.getBoundingClientRect();
+                const scale = r.width / (S.ruler.offsetWidth || 1) || 1;
+                const x = (ev.clientX - r.left) / scale + S.strip.scrollLeft;
                 seekGlobal(xToFrame(x));
             }
-            ruler.addEventListener("pointerdown", (ev) => {
-                if (!totalFrames) return;
+            S.ruler.addEventListener("pointerdown", (ev) => {
+                if (!S.totalFrames) return;
                 ev.preventDefault();
                 ev.stopPropagation();
-                scrubbing = true;
-                ruler.setPointerCapture(ev.pointerId);
-                if (single && playIdx < 0 && !usingSingle) {
-                    usingSingle = true; // prefer the seamless file
+                S.scrubbing = true;
+                S.ruler.setPointerCapture(ev.pointerId);
+                if (S.single && S.playIdx < 0 && !S.usingSingle) {
+                    S.usingSingle = true; // prefer the seamless file
                 }
                 scrubTo(ev);
             });
-            ruler.addEventListener("pointermove", (ev) => {
-                if (scrubbing) scrubTo(ev);
+            S.ruler.addEventListener("pointermove", (ev) => {
+                if (S.scrubbing) scrubTo(ev);
             });
-            ruler.addEventListener("pointerup", () => {
-                scrubbing = false;
+            S.ruler.addEventListener("pointerup", () => {
+                S.scrubbing = false;
             });
 
-            let lastHighlight = -1;
-            let infoIdx = -2; // which clip the info bar currently shows
-            let linkTinted = false;
+            S.lastHighlight = -1;
+            S.infoIdx = -2; // which clip the info bar currently shows
+            S.linkTinted = false;
             function clearLinkTint() {
-                if (!linkTinted) return;
-                linkTinted = false;
-                highlight(lastHighlight);
+                if (!S.linkTinted) return;
+                S.linkTinted = false;
+                highlight(S.lastHighlight);
             }
             function tintLinkBlock(el) {
                 el.style.background = "#1e5231";
                 el.style.color = "#e9f5ec";
-                linkTinted = true;
+                S.linkTinted = true;
             }
             function highlight(active) {
-                lastHighlight = active;
-                blockEls.forEach((el, i) => {
+                S.lastHighlight = active;
+                S.blockEls.forEach((el, i) => {
                     // Empty space carries no fill in EITHER state. This
                     // runs on every render and on every playback frame,
                     // so painting gaps here quietly put the background
@@ -4727,13 +4728,13 @@ app.registerExtension({
                     // shows in the ink instead of a fill.
                     if (el.dataset?.magikGap) {
                         el.style.background = "none";
-                        el.style.color = i === active ? PAL.text : PAL.sub;
+                        el.style.color = i === active ? S.PAL.text : S.PAL.sub;
                         return;
                     }
                     el.style.background =
-                        i === active ? PAL.active : PAL.rest;
+                        i === active ? S.PAL.active : S.PAL.rest;
                     el.style.color =
-                        i === active ? PAL.activeText : PAL.text;
+                        i === active ? S.PAL.activeText : S.PAL.text;
                 });
                 // the highlighted clip IS the selection -- the info bar
                 // follows the playhead/click, no separate outline.
@@ -4741,7 +4742,7 @@ app.registerExtension({
                 // highlight() every rAF frame, and rebuilding the bar
                 // that often destroys its buttons between mousedown and
                 // mouseup (clicks never land).
-                if (infoIdx !== active) renderClipInfo();
+                if (S.infoIdx !== active) renderClipInfo();
             }
 
             // seam zones: the lineage connector is also a CONTROL. Hover
@@ -4749,14 +4750,14 @@ app.registerExtension({
             // click to pick a compatible clip -- insert one that links
             // here, or (when a link exists) replace either side while
             // keeping the link intact.
-            let seamPopup = null;
+            S.seamPopup = null;
             function closeSeamPopup() {
-                seamPopup?.remove();
-                seamPopup = null;
+                S.seamPopup?.remove();
+                S.seamPopup = null;
             }
             function drawLinks(entries) {
-                linkEls.forEach((el) => el.remove());
-                linkEls = [];
+                S.linkEls.forEach((el) => el.remove());
+                S.linkEls = [];
                 closeSeamPopup();
                 // the gap the NEXT RUN will attach at (extend = after
                 // the pinned clip, prepend = before it) wears the pin
@@ -4792,29 +4793,29 @@ app.registerExtension({
                 // between two LINKED clips moves nothing, since that
                 // join is what the sidecars record.
                 const cutTargetsFor = (i) => ({
-                    left: lastEntries?.[i - 1] &&
-                        tlCanCut(lastEntries, i - 1, "exit", linkedMeta)
+                    left: S.lastEntries?.[i - 1] &&
+                        tlCanCut(S.lastEntries, i - 1, "exit", linkedMeta)
                         ? { idx: i - 1, side: "exit" } : null,
-                    right: lastEntries?.[i] &&
-                        tlCanCut(lastEntries, i, "enter", linkedMeta)
+                    right: S.lastEntries?.[i] &&
+                        tlCanCut(S.lastEntries, i, "enter", linkedMeta)
                         ? { idx: i, side: "enter" } : null,
                 });
 
                 // Which edge you are about to move, shown on the clip
                 // itself -- a 3px bar down the edge that would travel.
                 const markEdge = (target, on) => {
-                    const b = blockEls?.[target?.idx];
+                    const b = S.blockEls?.[target?.idx];
                     if (!b) return;
                     b.style.boxShadow = on
                         ? (target.side === "exit"
-                            ? `inset -3px 0 0 ${DROP_GREEN}`
-                            : `inset 3px 0 0 ${DROP_GREEN}`)
+                            ? `inset -3px 0 0 ${S.DROP_GREEN}`
+                            : `inset 3px 0 0 ${S.DROP_GREEN}`)
                         : "";
                 };
 
                 const startCutDrag = (ev, target) => {
-                    const e = lastEntries?.[target.idx];
-                    const block = blockEls?.[target.idx];
+                    const e = S.lastEntries?.[target.idx];
+                    const block = S.blockEls?.[target.idx];
                     if (!e || !block) return;
                     ev.preventDefault();
                     ev.stopPropagation();
@@ -4824,9 +4825,9 @@ app.registerExtension({
                     // entry is empty space the picture goes black -- so
                     // the preview flickered between the clip, the cut
                     // and nothing at all.
-                    cancelAnimationFrame(rafId);
+                    cancelAnimationFrame(S.rafId);
                     stopGapClock();
-                    for (const vv of vids) vv.pause();
+                    for (const vv of S.vids) vv.pause();
                     const played = Math.max(1, (e.exit ?? e.frames) - e.enter);
                     // The SCALE, not the block's measured width.
                     // offsetWidth is an integer, while the real width is
@@ -4854,14 +4855,14 @@ app.registerExtension({
                     const guide = document.createElement("div");
                     Object.assign(guide.style, {
                         position: "absolute", top: "0", bottom: "0",
-                        width: "2px", background: DROP_GREEN,
+                        width: "2px", background: S.DROP_GREEN,
                         pointerEvents: "none", zIndex: "6",
                     });
                     const tag = document.createElement("div");
                     Object.assign(tag.style, {
                         position: "absolute", top: "2px",
                         transform: "translateX(-50%)",
-                        background: DROP_GREEN, color: "#04220f",
+                        background: S.DROP_GREEN, color: "#04220f",
                         font: "600 10px sans-serif", borderRadius: "3px",
                         padding: "0 4px", whiteSpace: "nowrap",
                         pointerEvents: "none", zIndex: "7",
@@ -4883,8 +4884,8 @@ app.registerExtension({
                     const spaceAfterCut = () => {
                         const freed = isExit ? base - latest : latest - base;
                         const side = isExit
-                            ? lastEntries[target.idx + 1]
-                            : lastEntries[target.idx - 1];
+                            ? S.lastEntries[target.idx + 1]
+                            : S.lastEntries[target.idx - 1];
                         if (side && side.gap != null) {
                             return Math.max(0, (Number(side.gap) || 0)
                                                + freed);
@@ -4916,7 +4917,7 @@ app.registerExtension({
                         Object.assign(t.style, {
                             position: "absolute", top: "0", bottom: "0",
                             width: "1px", opacity: "0.35",
-                            background: PAL.text, pointerEvents: "none",
+                            background: S.PAL.text, pointerEvents: "none",
                             left: ((f - e.enter) * pxPerFrame) + "px",
                         });
                         ticks.push(t);
@@ -4934,7 +4935,7 @@ app.registerExtension({
                         // the time cursor belongs ON the cut while you
                         // are placing it -- leaving it where it was made
                         // the strip look frozen mid-drag
-                        cutPin = gx;
+                        S.cutPin = gx;
                         setPlayhead(null);
                         // Frame and time of the cut, then what it does to
                         // the empty space beside it -- in the SAME units
@@ -4957,18 +4958,18 @@ app.registerExtension({
                         // clear of either end of the scrollable content
                         const half = (tag.offsetWidth || 60) / 2;
                         const far = Math.max(half,
-                            (strip.scrollWidth || 0) - half - 2);
+                            (S.strip.scrollWidth || 0) - half - 2);
                         tag.style.left =
                             Math.min(Math.max(gx, half + 2), far) + "px";
                         showCutFrame();
                     };
-                    strip.append(guide, tag);
+                    S.strip.append(guide, tag);
                     // keep the edge marked for the whole drag, so which
                     // clip is moving stays obvious once the pointer has
                     // left the handle
                     block.style.boxShadow = isExit
-                        ? `inset -3px 0 0 ${DROP_GREEN}`
-                        : `inset 3px 0 0 ${DROP_GREEN}`;
+                        ? `inset -3px 0 0 ${S.DROP_GREEN}`
+                        : `inset 3px 0 0 ${S.DROP_GREEN}`;
                     place();
 
                     const onMove = (m) => {
@@ -4984,7 +4985,7 @@ app.registerExtension({
                         document.removeEventListener("mousemove", onMove, true);
                         document.removeEventListener("mouseup", onUp, true);
                         cancelAnimationFrame(cutRaf);
-                        cutPin = null;
+                        S.cutPin = null;
                         guide.remove();
                         tag.remove();
                         ticks.forEach((t) => t.remove());
@@ -4996,20 +4997,20 @@ app.registerExtension({
                         // start, so without this the cursor jumped back
                         // there the moment the drop re-rendered.
                         if (latest !== base) {
-                            const before = lastEntries[target.idx - 1];
+                            const before = S.lastEntries[target.idx - 1];
                             const was = before && before.gap != null
                                 ? (Number(before.gap) || 0) : 0;
                             const gcut = cutLanding(
-                                cumStarts[target.idx] ?? 0, isExit,
+                                S.cumStarts[target.idx] ?? 0, isExit,
                                 e.enter, latest, was, spaceAfterCut());
-                            heldFrame = gcut;
-                            seekTargetF = gcut;
+                            S.heldFrame = gcut;
+                            S.seekTargetF = gcut;
                         }
                         if (latest === base) {
                             // abandoned: put the time cursor back where
                             // it was, or it sits on a cut that never
                             // happened until the next render
-                            setPlayhead(displayFrame() ?? heldFrame);
+                            setPlayhead(displayFrame() ?? S.heldFrame);
                             return;
                         }
                         // back at the clip's own edge = no cut at all,
@@ -5062,7 +5063,7 @@ app.registerExtension({
                         // so it reads on both.
                         background: atPin ? TL_ROLE.extend.bg
                             : hasLink && !seam.jump ? TL_COLORS[seam.kind]
-                            : PAL.sub,
+                            : S.PAL.sub,
                         boxShadow: "0 0 0 2px rgba(0,0,0,0.35)",
                         transition: "height 0.1s",
                         pointerEvents: "none",
@@ -5108,8 +5109,8 @@ app.registerExtension({
                     const targets = cutTargetsFor(i);
                     const addHandle = (target, left, upper) => {
                         if (!target) return;
-                        const own = blockEls[target.idx];
-                        if (own && own.offsetWidth < CUT_HANDLE_MIN) return;
+                        const own = S.blockEls[target.idx];
+                        if (own && own.offsetWidth < S.CUT_HANDLE_MIN) return;
                         const h = document.createElement("div");
                         Object.assign(h.style, {
                             position: "absolute", left: left + "px",
@@ -5119,9 +5120,9 @@ app.registerExtension({
                         });
                         h.title = target.side === "exit"
                             ? "drag to cut the END of "
-                              + lastEntries[target.idx].clip.split("/").pop()
+                              + S.lastEntries[target.idx].clip.split("/").pop()
                             : "drag to cut the START of "
-                              + lastEntries[target.idx].clip.split("/").pop();
+                              + S.lastEntries[target.idx].clip.split("/").pop();
                         const hover = (on) => {
                             h.style.background = on
                                 ? "rgba(47,206,104,0.20)" : "";
@@ -5137,8 +5138,8 @@ app.registerExtension({
                         // ctrl+drag has to move them by hand -- and only
                         // the ones downstream of the clip being moved
                         h.dataset.magikSeam = String(i);
-                        strip.appendChild(h);
-                        linkEls.push(h);
+                        S.strip.appendChild(h);
+                        S.linkEls.push(h);
                     };
                     for (const upper of [true, false]) {
                         addHandle(targets.left, Math.max(0, x - 11), upper);
@@ -5157,13 +5158,13 @@ app.registerExtension({
                     });
                     zone.dataset.magikSeam = String(i);
                     pill.dataset.magikSeam = String(i);
-                    strip.append(zone, pill);
-                    linkEls.push(zone, pill);
+                    S.strip.append(zone, pill);
+                    S.linkEls.push(zone, pill);
                 };
                 entries.forEach((e, i) => {
                     if (!i) return;
-                    const L = blockEls[i - 1];
-                    const R = blockEls[i];
+                    const L = S.blockEls[i - 1];
+                    const R = S.blockEls[i];
                     if (!L || !R) return;
                     const hasLink = e.seam && e.seam.kind !== "butt";
                     // EITHER side with mctx is enough: a chain ending
@@ -5178,11 +5179,11 @@ app.registerExtension({
                 // the strip's ends: prepend before the first clip /
                 // extend after the last one ("the timeline end can't be
                 // clicked" report) -- only for mctx-bearing edge clips
-                if (entries.length && blockEls.length) {
+                if (entries.length && S.blockEls.length) {
                     const first = entries[0];
                     const last = entries[entries.length - 1];
-                    const fB = blockEls[0];
-                    const lB = blockEls[blockEls.length - 1];
+                    const fB = S.blockEls[0];
+                    const lB = S.blockEls[S.blockEls.length - 1];
                     // straddling the outer clip edge, exactly like the
                     // interior pills straddle the gap between blocks
                     // a looping cut has ONE seam here, drawn at both
@@ -5208,10 +5209,10 @@ app.registerExtension({
                     }
                 }
             }
-            let lastSeamX = 0, lastSeamLink = false;
+            S.lastSeamX = 0, lastSeamLink = false;
             async function openSeamPopup(i, entries, hasLink, x) {
                 closeSeamPopup();
-                lastSeamX = x;
+                S.lastSeamX = x;
                 lastSeamLink = hasLink;
                 // edge zones have only one real side -- unless the cut
                 // loops, when both ends are the SAME seam: last into
@@ -5224,21 +5225,21 @@ app.registerExtension({
                 const L = Li >= 0 ? entries[Li] : null;
                 const R = Ri >= 0 ? entries[Ri] : null;
                 const pop = document.createElement("div");
-                seamPopup = pop;
-                const stripTop = timelineWrap.offsetTop +
-                    strip.offsetTop;
+                S.seamPopup = pop;
+                const stripTop = S.timelineWrap.offsetTop +
+                    S.strip.offsetTop;
                 Object.assign(pop.style, {
                     position: "absolute", zIndex: "10",
                     left: Math.max(0, Math.min(
-                        timelineWrap.offsetLeft + 3 + x -
-                            strip.scrollLeft - 110,
-                        container.clientWidth - 240)) + "px",
-                    bottom: (container.clientHeight - stripTop + 2)
+                        S.timelineWrap.offsetLeft + 3 + x -
+                            S.strip.scrollLeft - 110,
+                        S.container.clientWidth - 240)) + "px",
+                    bottom: (S.container.clientHeight - stripTop + 2)
                         + "px",
                     minWidth: "220px", maxWidth: "320px",
                     maxHeight: "190px", overflowY: "auto",
-                    background: PAL.rest, color: PAL.text,
-                    border: "1px solid " + PAL.edge,
+                    background: S.PAL.rest, color: S.PAL.text,
+                    border: "1px solid " + S.PAL.edge,
                     borderRadius: "5px", padding: "6px",
                     font: "11px sans-serif",
                     boxShadow: "0 4px 14px rgba(0,0,0,0.45)",
@@ -5246,19 +5247,19 @@ app.registerExtension({
                 pop.addEventListener("click",
                     (ev) => ev.stopPropagation());
                 pop.textContent = "scanning clips…";
-                container.appendChild(pop);
+                S.container.appendChild(pop);
                 setTimeout(() => document.addEventListener("click",
                     closeSeamPopup, { once: true }), 0);
 
                 // fresh folder scope AND a fresh file list -- this popup
                 // already shows "scanning clips…", so the await is free
                 await rescanPickerClips().catch(() => populatePicker());
-                if (seamPopup !== pop) return;
-                const values = Array.from(picker.options)
+                if (S.seamPopup !== pop) return;
+                const values = Array.from(S.picker.options)
                     .map((o) => o.value);
                 const metas = await Promise.all(
                     values.map((v) => tlClipMeta(v)));
-                if (seamPopup !== pop) return;
+                if (S.seamPopup !== pop) return;
                 const cand = values
                     .map((v, k) => ({ clip: v, meta: metas[k] }))
                     .filter((c) => c.meta);
@@ -5273,7 +5274,7 @@ app.registerExtension({
                         overflow: "hidden", textOverflow: "ellipsis",
                     });
                     it.addEventListener("mouseenter", () =>
-                        it.style.background = PAL.active);
+                        it.style.background = S.PAL.active);
                     it.addEventListener("mouseleave", () =>
                         it.style.background = "none");
                     it.addEventListener("click", () => {
@@ -5287,7 +5288,7 @@ app.registerExtension({
                     const h = document.createElement("div");
                     h.textContent = side.title;
                     Object.assign(h.style, {
-                        color: PAL.sub, margin: "4px 0 2px",
+                        color: S.PAL.sub, margin: "4px 0 2px",
                         fontSize: "10px", letterSpacing: "0.05em",
                     });
                     parent.appendChild(h);
@@ -5321,14 +5322,14 @@ app.registerExtension({
                             () => togglePinAt(side.gen.idx,
                                               side.gen.role));
                         g.style.color = genActive
-                            ? (PAL.light ? "#5e3a9e"
+                            ? (S.PAL.light ? "#5e3a9e"
                                          : TL_ROLE.extend.text)
-                            : PAL.text;
+                            : S.PAL.text;
                         g.style.fontWeight = "600";
                         if (side.gen.pixel) {
                             const px = document.createElement("span");
                             px.textContent = " (pixels)";
-                            px.style.color = PAL.sub;
+                            px.style.color = S.PAL.sub;
                             px.style.fontWeight = "400";
                             g.appendChild(px);
                         }
@@ -5339,7 +5340,7 @@ app.registerExtension({
                             && !(side.gen && !upscaleMode())) {
                         const n = document.createElement("div");
                         n.textContent = "none found";
-                        n.style.color = PAL.sub;
+                        n.style.color = S.PAL.sub;
                         parent.appendChild(n);
                         return;
                     }
@@ -5356,7 +5357,7 @@ app.registerExtension({
                         const h2 = document.createElement("div");
                         h2.textContent = "joins elsewhere";
                         Object.assign(h2.style, {
-                            color: PAL.sub, margin: "4px 0 2px",
+                            color: S.PAL.sub, margin: "4px 0 2px",
                             fontSize: "10px", letterSpacing: "0.05em",
                         });
                         parent.appendChild(h2);
@@ -5434,8 +5435,8 @@ app.registerExtension({
                         });
                     g.style.fontWeight = "600";
                     g.style.color = active
-                        ? (PAL.light ? "#5e3a9e" : TL_ROLE.extend.text)
-                        : PAL.text;
+                        ? (S.PAL.light ? "#5e3a9e" : TL_ROLE.extend.text)
+                        : S.PAL.text;
                 }
                 if (atEnd && loopOn()) {
                     const s = item(pop, "stop looping",
@@ -5443,7 +5444,7 @@ app.registerExtension({
                         + "playback stops at the end, and the export keeps "
                         + "its own top and tail. Any pin stays as it is.",
                         () => setLoop(false));
-                    s.style.color = PAL.sub;
+                    s.style.color = S.PAL.sub;
                 }
                 // at the wrap, "before the first" is line 0 and "after
                 // the last" is the end -- not the zone's own index
@@ -5520,9 +5521,9 @@ app.registerExtension({
                     pop.style.minWidth = "340px";
                     pop.style.maxWidth = "480px";
                     pop.style.left = Math.max(0, Math.min(
-                        timelineWrap.offsetLeft + 3 + x -
-                            strip.scrollLeft - 170,
-                        container.clientWidth - 490)) + "px";
+                        S.timelineWrap.offsetLeft + 3 + x -
+                            S.strip.scrollLeft - 170,
+                        S.container.clientWidth - 490)) + "px";
                     const cols = document.createElement("div");
                     Object.assign(cols.style, {
                         display: "flex", gap: "10px",
@@ -5554,19 +5555,19 @@ app.registerExtension({
             // tlSeamCapability, which the Result Preview asks the same
             // question of for the take it is judging.
             function seamCapability(i) {
-                return tlSeamCapability(lastEntries?.[i - 1],
-                                        lastEntries?.[i]);
+                return tlSeamCapability(S.lastEntries?.[i - 1],
+                                        S.lastEntries?.[i]);
             }
 
-            let joinDialogClose = null;
+            S.joinDialogClose = null;
             function openSeamJoinDialog(i) {
-                if (joinDialogClose) joinDialogClose();
+                if (S.joinDialogClose) S.joinDialogClose();
                 const own = () => seamOptsAt(i);
-                const es = tlParseSequence(seqWidget.value);
+                const es = tlParseSequence(S.seqWidget.value);
                 const pair = seamJoinAt(i, es);
                 if (!pair) return;
                 const name = (e) => e.clip.split("/").pop();
-                joinDialogClose = tlSeamDialog({
+                S.joinDialogClose = tlSeamDialog({
                     get: (k) => {
                         const o = own();
                         return o[k] !== undefined ? o[k] : widgetValue(k);
@@ -5593,20 +5594,20 @@ app.registerExtension({
                     // preview; this keeps the readouts
                     // honest alongside it
                     onChange: seamSettingsChanged,
-                    onClose: () => { joinDialogClose = null; },
+                    onClose: () => { S.joinDialogClose = null; },
                 });
             }
 
             function seamSettingsButton(i, parent) {
-                const es = tlParseSequence(seqWidget.value);
+                const es = tlParseSequence(S.seqWidget.value);
                 if (!seamJoinAt(i, es)) return;
                 const own = es[i].seamOpts || {};
                 const n = Object.keys(own).length;
                 // withheld (SHOW_GUIDED) unless this join already has
                 // settings of its own, or continues a clip that had no
                 // sidecar -- the one masked join the repairs act on
-                const pixel = tlPixelJoin(lastEntries?.[i - 1],
-                                          lastEntries?.[i]);
+                const pixel = tlPixelJoin(S.lastEntries?.[i - 1],
+                                          S.lastEntries?.[i]);
                 if (!SHOW_GUIDED && !n && !pixel) return;
                 const b = document.createElement("button");
                 b.textContent = n
@@ -5614,10 +5615,10 @@ app.registerExtension({
                     : "seam settings…";
                 Object.assign(b.style, {
                     marginTop: "8px", width: "100%",
-                    borderTop: "1px solid " + PAL.edge,
+                    borderTop: "1px solid " + S.PAL.edge,
                     background: n ? TL_ROLE.extend.bg : "none",
-                    color: n ? "#fff" : PAL.text,
-                    border: "1px solid " + (n ? "transparent" : PAL.edge),
+                    color: n ? "#fff" : S.PAL.text,
+                    border: "1px solid " + (n ? "transparent" : S.PAL.edge),
                     borderRadius: "3px", padding: "2px 0",
                     font: "10px sans-serif", cursor: "pointer",
                 });
@@ -5640,14 +5641,14 @@ app.registerExtension({
             // may move -- an interior join belongs to the sidecars.
             function playheadCut(side) {
                 const f = displayFrame();
-                if (f == null || !cumStarts.length) return null;
+                if (f == null || !S.cumStarts.length) return null;
                 const i = clipAt(Math.max(0, Math.round(f)));
-                const e = lastEntries?.[i];
+                const e = S.lastEntries?.[i];
                 if (!e || e.gap != null) return null;
                 // where the playhead sits INSIDE the clip's own frames
-                const within = Math.max(0, Math.round(f) - cumStarts[i])
+                const within = Math.max(0, Math.round(f) - S.cumStarts[i])
                     + e.enter;
-                if (!tlCanCut(lastEntries, i,
+                if (!tlCanCut(S.lastEntries, i,
                               side === "left" ? "enter" : "exit",
                               linkedMeta)) {
                     return { idx: i, blocked: true };
@@ -5658,7 +5659,7 @@ app.registerExtension({
             function applyPlayheadCut(side) {
                 const t = playheadCut(side);
                 if (!t) return;
-                const e = lastEntries[t.idx];
+                const e = S.lastEntries[t.idx];
                 if (t.blocked) {
                     app.extensionManager?.toast?.add?.({
                         severity: "warn", summary: "That side is joined",
@@ -5690,14 +5691,14 @@ app.registerExtension({
             // when it is but no split point lies strictly inside it.
             function playheadSplit() {
                 const f = displayFrame();
-                if (f == null || !cumStarts.length) return null;
+                if (f == null || !S.cumStarts.length) return null;
                 const g = Math.max(0, Math.round(f));
                 const i = clipAt(g);
-                const e = lastEntries?.[i];
+                const e = S.lastEntries?.[i];
                 if (!e || e.gap != null) return null;
                 const name = e.clip.split("/").pop();
                 const lo = e.enter, hi = e.exit ?? e.frames;
-                const within = g - cumStarts[i] + lo;
+                const within = g - S.cumStarts[i] + lo;
                 if (within <= lo || within >= hi) {
                     return { idx: i, blocked: true, name,
                              why: "Move the playhead off the clip's edge "
@@ -5742,7 +5743,7 @@ app.registerExtension({
             // leaves from the clip's end, which is now the right half's;
             // a prepend arrives at its start, which stays the left's.
             function splitEntry(i, at) {
-                const es = tlParseSequence(seqWidget.value);
+                const es = tlParseSequence(S.seqWidget.value);
                 const e = es[i];
                 if (!e || e.gap != null) return;
                 const lines = currentLines();
@@ -5768,7 +5769,7 @@ app.registerExtension({
                     }
                     // written directly: the sequence write below
                     // refreshes, and the two are one edit
-                    if (psWidget) psWidget.value = JSON.stringify(next);
+                    if (S.psWidget) S.psWidget.value = JSON.stringify(next);
                 }
                 lines.splice(map[i], 1, tlFormatLine(left),
                              tlFormatLine(right));
@@ -5783,7 +5784,7 @@ app.registerExtension({
             // instead of leaving it pointing at a frame that moved.
             function syncPinCut(entries) {
                 const st = pinState();
-                if (!st || !psWidget) return;
+                if (!st || !S.psWidget) return;
                 // the pinned OCCURRENCE's cut: each half of a split clip
                 // has its own
                 const cutOf = (second, side) => {
@@ -5809,9 +5810,9 @@ app.registerExtension({
                     if (a != null) next.cut = a;
                 }
                 const now = JSON.stringify(next);
-                if (now === psWidget.value) return;
+                if (now === S.psWidget.value) return;
                 // written directly: setPinState would re-enter refresh
-                psWidget.value = now;
+                S.psWidget.value = now;
                 tlNoteEdit();
             }
 
@@ -5832,14 +5833,14 @@ app.registerExtension({
             // pushed the whole rest of the timeline along -- so the
             // gesture could not be undone by reversing it.
             function absorbInto(gapIdx, freed) {
-                const g = lastEntries?.[gapIdx];
+                const g = S.lastEntries?.[gapIdx];
                 if (!g || g.gap == null || !freed) return false;
                 setGapAt(gapIdx, (Number(g.gap) || 0) + freed);
                 return true;
             }
 
             function commitCut(idx, side, at) {
-                const e = lastEntries?.[idx];
+                const e = S.lastEntries?.[idx];
                 if (!e || e.gap != null) return;
                 if (side === "exit") {
                     const freed = (e.exit ?? e.frames) - at;
@@ -5855,7 +5856,7 @@ app.registerExtension({
                 // so the clips after it hold their place -- that hole
                 // is what a bridge fills.
                 if (freed > 0 &&
-                        !linkedMeta(lastEntries[idx - 1]?.meta, e.meta)) {
+                        !linkedMeta(S.lastEntries[idx - 1]?.meta, e.meta)) {
                     insertGapAt(idx, freed);
                 }
             }
@@ -5898,7 +5899,7 @@ app.registerExtension({
             // equal what the seam derives again, so the round trip
             // leaves the text as it was.
             function setGapBefore(i, frames, entries) {
-                const es = tlParseSequence(seqWidget.value);
+                const es = tlParseSequence(S.seqWidget.value);
                 const lines = currentLines();
                 const map = entryLines();
                 const n = Math.max(0, Math.round(Number(frames) || 0));
@@ -5960,22 +5961,22 @@ app.registerExtension({
             // the blocks. The previous values are kept rather than reset
             // to "": pills are pointer-transparent by design and would
             // otherwise start swallowing clicks afterwards.
-            let seamMuted = null;
+            S.seamMuted = null;
             function muteSeamFurniture() {
-                if (seamMuted) return;
-                seamMuted = [];
-                for (const el of strip.children) {
+                if (S.seamMuted) return;
+                S.seamMuted = [];
+                for (const el of S.strip.children) {
                     if (el.dataset?.magikSeam === undefined) continue;
-                    seamMuted.push([el, el.style.pointerEvents]);
+                    S.seamMuted.push([el, el.style.pointerEvents]);
                     el.style.pointerEvents = "none";
                 }
             }
             function unmuteSeamFurniture() {
-                if (!seamMuted) return;
-                for (const [el, was] of seamMuted) {
+                if (!S.seamMuted) return;
+                for (const [el, was] of S.seamMuted) {
                     el.style.pointerEvents = was;
                 }
-                seamMuted = null;
+                S.seamMuted = null;
             }
 
             function dragCohort(children, block, i, skip) {
@@ -6006,7 +6007,7 @@ app.registerExtension({
             // carries a manual cut -- otherwise it is a button that does
             // nothing, which is worse than no button.
             function selectedHasCut() {
-                const e = tlParseSequence(seqWidget.value)[lastHighlight];
+                const e = tlParseSequence(S.seqWidget.value)[S.lastHighlight];
                 return !!e && e.gap == null
                     && (e.enterOverride !== null || e.exitOverride !== null);
             }
@@ -6030,11 +6031,11 @@ app.registerExtension({
                     width: Math.max(1, played * (scaleNow() || 1)) + "px",
                     flexGrow: "0", flexShrink: "0", minWidth: "0",
                     boxSizing: "border-box",
-                    border: "1px dashed " + PAL.edge,
+                    border: "1px dashed " + S.PAL.edge,
                     borderRadius: "4px", position: "relative",
                     display: "flex", flexDirection: "column",
                     alignItems: "center", justifyContent: "center",
-                    gap: "2px", cursor: "pointer", color: PAL.sub,
+                    gap: "2px", cursor: "pointer", color: S.PAL.sub,
                     overflow: "hidden",
                     // No fill: empty space is the absence of a clip, so
                     // it reads better as a hole in the strip than as
@@ -6179,18 +6180,18 @@ app.registerExtension({
                 block.addEventListener("mouseenter", () => show(true));
                 block.addEventListener("mouseleave", () => show(false));
                 block.append(cap, bridge, del);
-                blockEls.push(block);
+                S.blockEls.push(block);
                 return block;
             }
 
             // ---- timeline rendering -----------------------------------
-            let refreshSeq = 0;
+            S.refreshSeq = 0;
             async function refresh() {
-                const seq = ++refreshSeq;
+                const seq = ++S.refreshSeq;
                 paintDur();     // the grid follows the pin's arriving mode
-                const keepScroll = strip.scrollLeft;
-                const keepFrame = displayFrame() ?? heldFrame;
-                const entries = tlParseSequence(seqWidget.value);
+                const keepScroll = S.strip.scrollLeft;
+                const keepFrame = displayFrame() ?? S.heldFrame;
+                const entries = tlParseSequence(S.seqWidget.value);
                 // a gap has no file behind it: no meta, no probe
                 const metas = await Promise.all(
                     entries.map((e) => (e.gap != null
@@ -6201,7 +6202,7 @@ app.registerExtension({
                         : metas[i]
                             ? Number(metas[i].delivered_frames ?? 0) || 0
                             : tlProbeClipFrames(e.clip)));
-                if (seq !== refreshSeq) return;
+                if (seq !== S.refreshSeq) return;
 
                 // enters/exits exactly like resolve_sequence()
                 entries.forEach((e, i) => {
@@ -6280,7 +6281,7 @@ app.registerExtension({
                 }
                 syncPinCut(entries);
 
-                playlist = entries.map((e) => ({
+                S.playlist = entries.map((e) => ({
                     clip: e.clip, enter: e.enter, exit: e.exit,
                     gap: e.gap ?? null,
                 }));
@@ -6289,36 +6290,36 @@ app.registerExtension({
                 // loaded twin <video>s and playIdx belong to the old
                 // playlist -- without this, resuming after an edit plays
                 // the stale chain until a seek forces a reload.
-                const playlistSig = JSON.stringify(playlist);
+                const playlistSig = JSON.stringify(S.playlist);
                 // an EDIT (not the first render): the picture must follow
                 // it, see the end of refresh
-                const edited = lastPlaylistSig != null
-                    && playlistSig !== lastPlaylistSig;
-                if (playlistSig !== lastPlaylistSig) {
-                    lastPlaylistSig = playlistSig;
-                    single = null;
-                    usingSingle = false;
+                const edited = S.lastPlaylistSig != null
+                    && playlistSig !== S.lastPlaylistSig;
+                if (playlistSig !== S.lastPlaylistSig) {
+                    S.lastPlaylistSig = playlistSig;
+                    S.single = null;
+                    S.usingSingle = false;
                     stopGapClock();
-                    for (const v of vids) {
+                    for (const v of S.vids) {
                         v.pause();
                         v._item = null;
                     }
-                    playIdx = -1;
+                    S.playIdx = -1;
                     setPlayhead(null);
                     updateModeButtons(); // the build is gone; offer quick again
                 }
-                PAL = themePalette();
+                S.PAL = themePalette();
                 applyChrome();
                 paintSnap();
-                cumStarts = [];
-                playedArr = [];
-                totalFrames = 0;
+                S.cumStarts = [];
+                S.playedArr = [];
+                S.totalFrames = 0;
                 entries.forEach((e) => {
                     const played =
                         Math.max(0, (e.exit ?? e.frames) - e.enter);
-                    cumStarts.push(totalFrames);
-                    playedArr.push(played);
-                    totalFrames += played;
+                    S.cumStarts.push(S.totalFrames);
+                    S.playedArr.push(played);
+                    S.totalFrames += played;
                 });
                 updateButtons();
                 void probeFull();
@@ -6326,8 +6327,8 @@ app.registerExtension({
                 // First render of a timeline that has never been zoomed
                 // fits, and then STAYS there. Re-fitting on every edit
                 // is exactly the moving scale this replaced.
-                if (!storedScale() && totalFrames) {
-                    saveScale(fitScale(totalFrames));
+                if (!storedScale() && S.totalFrames) {
+                    saveScale(fitScale(S.totalFrames));
                 }
                 const px = scaleNow() || 1;
                 // A drop must never change the scale -- only a zoom may.
@@ -6335,21 +6336,21 @@ app.registerExtension({
                 // it stays quiet, the scale held and the movement is
                 // layout (a clip and a hole swapping width, or the
                 // scroll clamping against a shorter timeline).
-                if (lastPx != null && Math.abs(px - lastPx) > 1e-9) {
-                    tldbg("SCALE MOVED during a render:", lastPx, "->", px,
+                if (S.lastPx != null && Math.abs(px - S.lastPx) > 1e-9) {
+                    tldbg("SCALE MOVED during a render:", S.lastPx, "->", px,
                           "| stored", storedScale(),
                           "| stripInnerWidth", stripInnerWidth());
                 }
-                lastPx = px;
+                S.lastPx = px;
 
-                strip.replaceChildren();
-                strip.appendChild(dropLine);
-                blockEls = [];
+                S.strip.replaceChildren();
+                S.strip.appendChild(S.dropLine);
+                S.blockEls = [];
                 entries.forEach((e, i) => {
                     const delivered = e.frames;
                     const played = (e.exit ?? delivered) - e.enter;
                     if (e.gap != null) {
-                        strip.appendChild(gapBlock(e, i, played, entries));
+                        S.strip.appendChild(gapBlock(e, i, played, entries));
                         return;
                     }
                     const block = document.createElement("div");
@@ -6361,13 +6362,13 @@ app.registerExtension({
                         width: Math.max(1, played * px) + "px",
                         flexGrow: "0", flexShrink: "0", minWidth: "0",
                         boxSizing: "border-box",
-                        background: PAL.rest,
-                        border: "1px solid " + PAL.edge,
+                        background: S.PAL.rest,
+                        border: "1px solid " + S.PAL.edge,
                         borderRadius: "4px",
                         position: "relative",
                         padding: "5px 9px",
                         display: "flex", flexDirection: "column",
-                        gap: "3px", cursor: "pointer", color: PAL.text,
+                        gap: "3px", cursor: "pointer", color: S.PAL.text,
                         overflow: "hidden",
                     });
                     const why = tlMetaWhy(e.clip);
@@ -6583,17 +6584,17 @@ app.registerExtension({
                     block.append(topRow, subRow);
                     block.addEventListener("click",
                         () => {
-                            if (dragMoved) {   // tail of a ctrl+drag
-                                dragMoved = false;
+                            if (S.dragMoved) {   // tail of a ctrl+drag
+                                S.dragMoved = false;
                                 return;
                             }
                             const playing = activeStarted() &&
-                                !vids[act].paused;
+                                !S.vids[S.act].paused;
                             if (playing) {
-                                (single ? playSingle : playAt)(i);
+                                (S.single ? playSingle : playAt)(i);
                             } else {
                                 // paused: move there, don't start
-                                seekGlobal(cumStarts[i]);
+                                seekGlobal(S.cumStarts[i]);
                                 highlight(i);
                             }
                         });
@@ -6608,7 +6609,7 @@ app.registerExtension({
                             ev.preventDefault();
                             return;
                         }
-                        dragFrom = i;
+                        S.dragFrom = i;
                         muteSeamFurniture();
                         ev.dataTransfer.setData(TL_DRAG_MIME, String(i));
                         ev.dataTransfer.effectAllowed = "move";
@@ -6623,52 +6624,52 @@ app.registerExtension({
                         const r = block.getBoundingClientRect();
                         const before = ev.clientX - r.left < r.width / 2;
                         const j = before ? i : i + 1;
-                        if (dragFrom === null ||
-                            j === dragFrom || j === dragFrom + 1) {
+                        if (S.dragFrom === null ||
+                            j === S.dragFrom || j === S.dragFrom + 1) {
                             // dropping here would not move the clip
-                            dropInsertAt = null;
-                            dropLine.style.display = "none";
+                            S.dropInsertAt = null;
+                            S.dropLine.style.display = "none";
                             clearLinkTint();
                             return;
                         }
-                        dropInsertAt = j;
+                        S.dropInsertAt = j;
                         // link preview: tint the WHOLE clip(s)
                         // this drop would link with dark green
-                        const dragged = entries[dragFrom];
+                        const dragged = entries[S.dragFrom];
                         const linkL = j > 0 && linkedMeta(
                             entries[j - 1]?.meta, dragged?.meta);
                         const linkR = j < entries.length && linkedMeta(
                             dragged?.meta, entries[j]?.meta);
                         clearLinkTint();
-                        if (linkL) tintLinkBlock(blockEls[j - 1]);
-                        if (linkR) tintLinkBlock(blockEls[j]);
+                        if (linkL) tintLinkBlock(S.blockEls[j - 1]);
+                        if (linkR) tintLinkBlock(S.blockEls[j]);
                         const cx = before
                             ? block.offsetLeft - 1.5
                             : block.offsetLeft + block.offsetWidth + 1.5;
-                        dropLine.style.left =
+                        S.dropLine.style.left =
                             Math.max(0, cx - 4.5) + "px";
-                        dropLine.style.display = "block";
+                        S.dropLine.style.display = "block";
                     });
                     block.addEventListener("drop", (ev) => {
-                        dropLine.style.display = "none";
+                        S.dropLine.style.display = "none";
                         clearLinkTint();
-                        if (dragFrom === null || dropInsertAt === null) {
+                        if (S.dragFrom === null || S.dropInsertAt === null) {
                             return;
                         }
                         ev.preventDefault();
                         ev.stopPropagation();
                         // insertion index -> position after removal
-                        const to = dropInsertAt > dragFrom
-                            ? dropInsertAt - 1 : dropInsertAt;
+                        const to = S.dropInsertAt > S.dragFrom
+                            ? S.dropInsertAt - 1 : S.dropInsertAt;
                         unmuteSeamFurniture();
-                        reorderEntry(dragFrom, to);
-                        dragFrom = dropInsertAt = null;
+                        reorderEntry(S.dragFrom, to);
+                        S.dragFrom = S.dropInsertAt = null;
                     });
                     block.addEventListener("dragend", () => {
-                        dropLine.style.display = "none";
+                        S.dropLine.style.display = "none";
                         clearLinkTint();
                         unmuteSeamFurniture();
-                        dragFrom = dropInsertAt = null;
+                        S.dragFrom = S.dropInsertAt = null;
                     });
 
                     // ---- ctrl+drag: move in TIME, not in order --------
@@ -6713,10 +6714,10 @@ app.registerExtension({
                             (block.offsetWidth || 1) || 1;
                         // onto the strip, so it can be placed in the
                         // same coordinates as the blocks
-                        strip.appendChild(dragTag);
+                        S.strip.appendChild(S.dragTag);
                         const { move: sibs, hide: hidden } =
-                            dragCohort(strip.children, block, i,
-                                       [dropLine, dragTag]);
+                            dragCohort(S.strip.children, block, i,
+                                       [S.dropLine, S.dragTag]);
                         const wasShown = hidden.map(
                             (el) => el.style.visibility);
                         for (const el of hidden) el.style.visibility = "hidden";
@@ -6725,14 +6726,14 @@ app.registerExtension({
                         // rather than replacing it
                         const baseTf = sibs.map((el) => el.style.transform);
                         let frames = base;
-                        dragMoved = false;
+                        S.dragMoved = false;
                         block.draggable = false;
                         try {
                             block.setPointerCapture(ev.pointerId);
                         } catch (err) { /* no capture: still works */ }
                         const onMove = (m) => {
                             const dx = (m.clientX - startX) / czoom;
-                            if (Math.abs(dx * czoom) > 2) dragMoved = true;
+                            if (Math.abs(dx * czoom) > 2) S.dragMoved = true;
                             let f = Math.max(0, base + dx / ppf);
                             f = snapOn()
                                 ? Math.round(f / TL_GROUP) * TL_GROUP
@@ -6746,9 +6747,9 @@ app.registerExtension({
                             });
                             // keep the ruler and the playhead on the
                             // same story as the blocks
-                            ghostShift = { from: i, px: shift };
+                            S.ghostShift = { from: i, px: shift };
                             drawRuler();
-                            setPlayhead(displayFrame() ?? heldFrame);
+                            setPlayhead(displayFrame() ?? S.heldFrame);
                             // On the clip's own START, not at the
                             // pointer: that edge IS the thing being
                             // moved, and it is where the cut drag puts
@@ -6756,17 +6757,17 @@ app.registerExtension({
                             // the way the empty block labels itself (and
                             // the total below the strip), so the numbers
                             // can be compared.
-                            dragTag.textContent = frames
+                            S.dragTag.textContent = frames
                                 ? `${frames}f · `
                                   + `${(frames / TL_FPS).toFixed(2)}s space`
                                 : "no space";
                             const gx = block.offsetLeft + shift;
-                            const half = (dragTag.offsetWidth || 60) / 2;
+                            const half = (S.dragTag.offsetWidth || 60) / 2;
                             const far = Math.max(half,
-                                (strip.scrollWidth || 0) - half - 2);
-                            dragTag.style.left =
+                                (S.strip.scrollWidth || 0) - half - 2);
+                            S.dragTag.style.left =
                                 Math.min(Math.max(gx, half + 2), far) + "px";
-                            dragTag.style.display = "block";
+                            S.dragTag.style.display = "block";
                         };
                         const onUp = () => {
                             document.removeEventListener(
@@ -6776,9 +6777,9 @@ app.registerExtension({
                             try {
                                 block.releasePointerCapture(ev.pointerId);
                             } catch (err) { /* never captured */ }
-                            dragTag.style.display = "none";
-                            dragTag.remove();
-                            ghostShift = null;
+                            S.dragTag.style.display = "none";
+                            S.dragTag.remove();
+                            S.ghostShift = null;
                             sibs.forEach((el, k) => {
                                 el.style.transform = baseTf[k];
                             });
@@ -6788,7 +6789,7 @@ app.registerExtension({
                             block.draggable = true;
                             // the pending click is swallowed by the guard
                             // in the click handler; clear it if none comes
-                            setTimeout(() => { dragMoved = false; }, 0);
+                            setTimeout(() => { S.dragMoved = false; }, 0);
                             if (frames !== base) {
                                 setGapBefore(i, frames, entries);
                             }
@@ -6797,19 +6798,19 @@ app.registerExtension({
                             "pointermove", onMove, true);
                         document.addEventListener("pointerup", onUp, true);
                     });
-                    blockEls.push(block);
-                    strip.appendChild(block);
+                    S.blockEls.push(block);
+                    S.strip.appendChild(block);
                 });
-                highlight(playIdx);
+                highlight(S.playIdx);
                 // ruler + link geometry depend on freshly laid-out blocks
-                lastEntries = entries;
+                S.lastEntries = entries;
                 // a pin whose clip left the sequence is stale: clear it
                 // directly (setPinState would recurse into refresh)
                 const pst2 = pinState();
                 if (pst2 && (pinIdx(pst2, false, entries) < 0 ||
                         (pst2.role === "bridge" &&
                          pinIdx(pst2, true, entries) < 0))) {
-                    if (psWidget) psWidget.value = "";
+                    if (S.psWidget) S.psWidget.value = "";
                     // said in the pin row until the next pin, because a
                     // pin that vanishes is otherwise easy to miss
                     // name the side that is gone (a bridge has two)
@@ -6817,7 +6818,7 @@ app.registerExtension({
                     const part = second ? pst2.part2 : pst2.part;
                     const file = String(second ? pst2.source2 : pst2.source)
                         .split("/").pop();
-                    pinGoneNote = `the pinned ${part ? "part of " : ""}`
+                    S.pinGoneNote = `the pinned ${part ? "part of " : ""}`
                         + `${file} left the cut`;
                     pinGoneTip = part
                         ? "The pin named a part of this clip that is no "
@@ -6829,7 +6830,7 @@ app.registerExtension({
                           + "prepend from it.";
                     tldbg("pin cleared: its clip left the sequence");
                 } else if (pst2) {
-                    pinGoneNote = "";
+                    S.pinGoneNote = "";
                 }
                 // repainted on every strip render, not only on a click:
                 // "load settings" writes widget values straight in, and
@@ -6841,18 +6842,18 @@ app.registerExtension({
                 // first, or the take that will do so is armed (the pin
                 // "+ loop new" sets, which is why looping may be on
                 // before that take exists).
-                const hadRender = seenClips !== null;
+                const hadRender = S.seenClips !== null;
                 const arrived = hadRender
                     ? entries.filter((en) => en.gap == null
-                                     && !seenClips.has(en.clip)) : [];
-                seenClips = new Set(entries.filter((en) => en.gap == null)
+                                     && !S.seenClips.has(en.clip)) : [];
+                S.seenClips = new Set(entries.filter((en) => en.gap == null)
                                            .map((en) => en.clip));
                 const firstEn = entries[0];
                 const lastEn = entries[entries.length - 1];
                 const closes = entries.length > 1 && firstEn.gap == null
                     && lastEn.gap == null
                     && linkedMeta(lastEn.meta, firstEn.meta);
-                loopPossible = closes || impliesLoop(pinState());
+                S.loopPossible = closes || impliesLoop(pinState());
                 paintLoop();
                 // The line follows the strip in BOTH directions, and only
                 // on an edit (there was a previous render) -- loading a
@@ -6871,7 +6872,7 @@ app.registerExtension({
                     setLoop(true);      // re-renders through setSequence
                     return;
                 }
-                if (hadRender && loopOn() && !loopPossible) {
+                if (hadRender && loopOn() && !S.loopPossible) {
                     tldbg("loop off: nothing closes the ring any more");
                     tlLoopToast("looping switched off: no clip leads back "
                         + "into the first one any more");
@@ -6884,23 +6885,23 @@ app.registerExtension({
                 // put the view back where it was: same scroll, same
                 // playhead (clamped -- a cut can shorten the timeline
                 // out from under the old position)
-                strip.scrollLeft = keepScroll;
-                heldFrame = keepFrame == null ? null
+                S.strip.scrollLeft = keepScroll;
+                S.heldFrame = keepFrame == null ? null
                     : Math.max(0, Math.min(keepFrame,
-                                           Math.max(0, totalFrames - 1)));
-                setPlayhead(heldFrame);
+                                           Math.max(0, S.totalFrames - 1)));
+                setPlayhead(S.heldFrame);
                 // The edit unloaded the players, but they still showed
                 // the OLD cut's picture until the ruler was touched.
                 // Show the new cut's frame under the playhead now
                 // (paused, as the edit left it); no playhead yet: its
                 // first frame. Not mid-drag -- the drag shows its own.
-                if (edited && totalFrames && cutPin == null) {
-                    seekGlobal(heldFrame ?? 0);
+                if (edited && S.totalFrames && S.cutPin == null) {
+                    seekGlobal(S.heldFrame ?? 0);
                 }
                 updateCutRow();
                 requestAnimationFrame(() => {
-                    strip.scrollLeft = keepScroll;   // after layout settles
-                    setPlayhead(heldFrame);
+                    S.strip.scrollLeft = keepScroll;   // after layout settles
+                    setPlayhead(S.heldFrame);
                     drawRuler();
                     drawLinks(entries);
                     paintSeamTitles();   // drawLinks rebuilt the pills
@@ -6914,7 +6915,7 @@ app.registerExtension({
             // Everything here is by ENTRY index into the rendered list:
             // the pin records which part of its file it means.
             function togglePinAt(i, role) {
-                const es = lastEntries;
+                const es = S.lastEntries;
                 const e = es?.[i];
                 if (!e || e.gap != null) return;
                 const clip = e.clip;
@@ -6989,7 +6990,7 @@ app.registerExtension({
                 setPinState({ ...pinAt(i), role, window: w });
             }
 
-            const smallBtn = (label, title) => {
+            S.smallBtn = (label, title) => {
                 const b = document.createElement("button");
                 b.textContent = label;
                 b.title = title;
@@ -6997,8 +6998,8 @@ app.registerExtension({
                     // 0 vertical padding: 16px line + borders must fit
                     // inside the bars' fixed 24px height untouched
                     background: "none",
-                    border: "1px solid " + PAL.edge,
-                    color: PAL.text, borderRadius: "4px",
+                    border: "1px solid " + S.PAL.edge,
+                    color: S.PAL.text, borderRadius: "4px",
                     padding: "0 10px", cursor: "pointer",
                     font: "11px/16px sans-serif",
                 });
@@ -7019,12 +7020,12 @@ app.registerExtension({
             // could not see what the other rungs were without walking
             // through them, and walking past the one you wanted meant
             // going round again.
-            const smallSelect = (values, current, label, title, onPick) => {
+            S.smallSelect = (values, current, label, title, onPick) => {
                 const sel = document.createElement("select");
                 sel.title = title;
                 Object.assign(sel.style, {
-                    background: PAL.rest, color: PAL.text,
-                    border: "1px solid " + PAL.edge, borderRadius: "4px",
+                    background: S.PAL.rest, color: S.PAL.text,
+                    border: "1px solid " + S.PAL.edge, borderRadius: "4px",
                     padding: "0 2px", font: "11px/16px sans-serif",
                     height: "18px", boxSizing: "border-box",
                     flexShrink: "0", cursor: "pointer",
@@ -7054,13 +7055,13 @@ app.registerExtension({
             // should use, and a row of five selectors invites fiddling
             // with settings whose effect is smaller than the seed noise.
             // The preference is per-browser, like the pin mode's.
-            const ADV_KEY = "magik.h3.pin_advanced";
-            let advOpen = false;
-            try { advOpen = localStorage.getItem(ADV_KEY) === "1"; }
+            S.ADV_KEY = "magik.h3.pin_advanced";
+            S.advOpen = false;
+            try { S.advOpen = localStorage.getItem(S.ADV_KEY) === "1"; }
             catch (err) { /* private mode -- stay simple */ }
             function setAdvanced(on) {
-                advOpen = !!on;
-                try { localStorage.setItem(ADV_KEY, advOpen ? "1" : "0"); }
+                S.advOpen = !!on;
+                try { localStorage.setItem(S.ADV_KEY, S.advOpen ? "1" : "0"); }
                 catch (err) { /* ignore */ }
                 renderNextRun();
                 node.setDirtyCanvas?.(true, true);
@@ -7069,10 +7070,10 @@ app.registerExtension({
             // The "next run" bar: what the pin_specs output will emit.
             // Window cycles through the everyday sizes; anything fancier
             // is MAGIK_H3MCtxPinSpec's job.
-            const PIN_WINDOWS = ["22", "39", "56"];
+            S.PIN_WINDOWS = ["22", "39", "56"];
             function renderNextRun() {
                 const st = pinState();
-                const frame = barParts(nextRunRow, "next run");
+                const frame = barParts(S.nextRunRow, "next run");
                 const value = document.createElement("span");
                 Object.assign(value.style, {
                     font: "600 11px/16px sans-serif",
@@ -7120,15 +7121,15 @@ app.registerExtension({
                     // "nothing special is happening" looks like the
                     // resting chrome rather than an announcement
                     value.textContent = "root generation (no pin)"
-                        + (pinGoneNote ? ` -- ${pinGoneNote}` : "");
-                    value.title = pinGoneNote ? pinGoneTip : "";
-                    value.style.color = PAL.sub;
-                    value.style.background = PAL.rest;
-                    value.style.borderColor = PAL.edge;
+                        + (S.pinGoneNote ? ` -- ${S.pinGoneNote}` : "");
+                    value.title = S.pinGoneNote ? pinGoneTip : "";
+                    value.style.color = S.PAL.sub;
+                    value.style.background = S.PAL.rest;
+                    value.style.borderColor = S.PAL.edge;
                     // duration belongs here too: a root generation has a
                     // length like any other run, and this row is where
                     // the length output is explained
-                    frame.append(value, durWrap);
+                    frame.append(value, S.durWrap);
                     return;
                 }
                 // names say WHICH part when the file is in the cut more
@@ -7136,7 +7137,7 @@ app.registerExtension({
                 const shortName = pinName(st);
                 value.textContent = st.role === "bridge"
                     ? (impliesLoop(st)
-                        ? (lastEntries?.length === 1
+                        ? (S.lastEntries?.length === 1
                             ? `loops ${shortName} onto itself`
                             : `loops: bridges ${shortName} → `
                               + pinName(st, true))
@@ -7169,7 +7170,7 @@ app.registerExtension({
                     || st.role === "bridge";
                 const sh = maskShapeOf(st);
                 const ladder = pinModeMasks(pinMode)
-                    ? PIN_WINDOWS_MASKED : PIN_WINDOWS;
+                    ? PIN_WINDOWS_MASKED : S.PIN_WINDOWS;
                 const w = ladder.includes(String(st.window ?? ""))
                     ? String(st.window)
                     : (pinModeMasks(pinMode) ? "39" : "22");
@@ -7182,9 +7183,9 @@ app.registerExtension({
                 // five selectors are five DOM subtrees per repaint, and
                 // this row repaints on every strip refresh.
                 const adv = [];
-                if (advOpen) {
+                if (S.advOpen) {
                     if (SHOW_GUIDED || modeChoosable) {
-                        adv.push(smallSelect(
+                        adv.push(S.smallSelect(
                             modeChoosable ? PIN_MODES : ["masked", "guide"],
                             shownMode,
                             (v) => (v === "guide" ? "guided" : v),
@@ -7201,7 +7202,7 @@ app.registerExtension({
                                         ? maskedWindow(w) : w });
                             }));
                     }
-                    adv.push(smallSelect(
+                    adv.push(S.smallSelect(
                         ladder, w, (v) => "window " + v,
                         pinModeMasks(pinMode) ? WINDOW_HELP_MASKED
                                               : WINDOW_HELP_GUIDED,
@@ -7219,7 +7220,7 @@ app.registerExtension({
                             mask_ramp_edge: sh.edge,
                             mask_hold: sh.hold,
                             ...patch });
-                        adv.push(smallSelect(
+                        adv.push(S.smallSelect(
                             MASK_RAMPS, sh.ramp,
                             (v) => (v ? "ramp " + v + "f →"
                                         + (MASK_RUNWAY[v] ?? 0)
@@ -7227,21 +7228,21 @@ app.registerExtension({
                             RAMP_HELP,
                             (v) => setShape({ mask_ramp_frames: v })));
                         if (sh.ramp) {
-                            adv.push(smallSelect(
+                            adv.push(S.smallSelect(
                                 MASK_EDGES, sh.edge,
                                 (v) => "edge " + v.toFixed(2),
                                 EDGE_HELP,
                                 (v) => setShape({ mask_ramp_edge: v })));
                         }
-                        adv.push(smallSelect(
+                        adv.push(S.smallSelect(
                             MASK_HOLDS, sh.hold,
                             (v) => "deep " + v.toFixed(2),
                             DEEP_HELP,
                             (v) => setShape({ mask_hold: v })));
                     }
                 }
-                const advBtn = smallBtn(advOpen ? "simple" : "advanced",
-                    advOpen
+                const advBtn = S.smallBtn(S.advOpen ? "simple" : "advanced",
+                    S.advOpen
                     ? "Hide the pin options and go back to the measured "
                       + "defaults' surface. Whatever is set now is KEPT "
                       + "-- this only puts the controls away."
@@ -7250,8 +7251,8 @@ app.registerExtension({
                                      + "edge, deep)" : "")
                       + ". They already sit at the measured-best values, "
                       + "so there is nothing you must set here.");
-                advBtn.addEventListener("click", () => setAdvanced(!advOpen));
-                const clearBtn = smallBtn("✕",
+                advBtn.addEventListener("click", () => setAdvanced(!S.advOpen));
+                const clearBtn = S.smallBtn("✕",
                     "Clear the pin (pin_specs goes empty: plain root "
                     + "generation)");
                 clearBtn.addEventListener("click",
@@ -7262,17 +7263,17 @@ app.registerExtension({
                     alignItems: "center", flexShrink: "0",
                 });
                 btns.append(...adv, advBtn, clearBtn);
-                frame.append(value, durWrap, btns);
+                frame.append(value, S.durWrap, btns);
             }
 
             // The selected-clip info bar + its extend/prepend toggles.
             // Selection IS the highlighted clip (the one the playhead /
             // last click sits on) -- no separate selection state.
             function renderClipInfo() {
-                infoIdx = lastHighlight;
-                const idx = lastHighlight;
-                const e = lastEntries?.[idx];
-                infoRow.replaceChildren();
+                S.infoIdx = S.lastHighlight;
+                const idx = S.lastHighlight;
+                const e = S.lastEntries?.[idx];
+                S.infoRow.replaceChildren();
                 // the clip-surfaced box holds the text; the toggles sit
                 // OUTSIDE it, to its right
                 const frame = document.createElement("div");
@@ -7281,10 +7282,10 @@ app.registerExtension({
                     alignItems: "center", gap: "6px",
                     boxSizing: "border-box", borderRadius: "4px",
                     padding: "0 7px", overflow: "hidden",
-                    background: PAL.rest,
-                    border: "1px solid " + PAL.edge,
+                    background: S.PAL.rest,
+                    border: "1px solid " + S.PAL.edge,
                 });
-                infoRow.appendChild(frame);
+                S.infoRow.appendChild(frame);
                 // Empty space is selected too, whenever quick play runs
                 // into it -- and it has no clip to describe. Reading one
                 // threw here, which aborted the gap before its clock
@@ -7295,7 +7296,7 @@ app.registerExtension({
                     const d = document.createElement("span");
                     d.textContent = e ? "empty space" : "no clip selected";
                     Object.assign(d.style, {
-                        color: PAL.sub, fontSize: "10px",
+                        color: S.PAL.sub, fontSize: "10px",
                         letterSpacing: "0.05em",
                         whiteSpace: "nowrap",
                     });
@@ -7306,7 +7307,7 @@ app.registerExtension({
                 nm.textContent = e.clip.split("/").pop();
                 nm.title = e.clip;
                 Object.assign(nm.style, {
-                    font: "600 11px/16px sans-serif", color: PAL.text,
+                    font: "600 11px/16px sans-serif", color: S.PAL.text,
                     whiteSpace: "nowrap", flexShrink: "0",
                 });
                 const det = document.createElement("span");
@@ -7315,7 +7316,7 @@ app.registerExtension({
                     `- ${e.frames} frames (plays ${e.enter}-${exit})`;
                 det.title = det.textContent;
                 Object.assign(det.style, {
-                    color: PAL.sub, font: "11px/16px sans-serif",
+                    color: S.PAL.sub, font: "11px/16px sans-serif",
                     whiteSpace: "nowrap", overflow: "hidden",
                     textOverflow: "ellipsis", flexShrink: "1",
                     minWidth: "0",
@@ -7348,12 +7349,12 @@ app.registerExtension({
                     Object.assign(b.style, {
                         // framed button; toggled = purple fill + white
                         background: active
-                            ? TL_ROLE[role].bg : PAL.rest,
+                            ? TL_ROLE[role].bg : S.PAL.rest,
                         // dashed = the pixel route; the fill still shows
                         // which side is armed
                         border: (pixel ? "1px dashed " : "1px solid ") +
-                            (active ? "rgba(255,255,255,0.55)" : PAL.edge),
-                        color: active ? "#fff" : PAL.text,
+                            (active ? "rgba(255,255,255,0.55)" : S.PAL.edge),
+                        color: active ? "#fff" : S.PAL.text,
                         borderRadius: "4px", cursor: "pointer",
                         // fixed width + centered text: toggling never
                         // shifts the neighbor
@@ -7369,7 +7370,7 @@ app.registerExtension({
                     });
                     b.addEventListener("mouseleave", () => {
                         b.style.background = active
-                            ? TL_ROLE[role].bg : PAL.rest;
+                            ? TL_ROLE[role].bg : S.PAL.rest;
                     });
                     b.addEventListener("click", (ev) => {
                         ev.stopPropagation();
@@ -7398,7 +7399,7 @@ app.registerExtension({
                             "Next run prepends into this clip's head"),
                         mkToggle("extend", "extend clip",
                             "Next run extends from this clip's tail")]));
-                infoRow.appendChild(wrap);
+                S.infoRow.appendChild(wrap);
             }
 
             // ---- restore settings from the selected clip --------------
@@ -7429,8 +7430,8 @@ app.registerExtension({
                 // it has no active state, so it wears their resting look,
                 // fixed width included so the row never shifts.
                 Object.assign(b.style, {
-                    background: PAL.rest, color: PAL.text,
-                    border: "1px solid " + PAL.edge,
+                    background: S.PAL.rest, color: S.PAL.text,
+                    border: "1px solid " + S.PAL.edge,
                     borderRadius: "4px", cursor: "pointer",
                     width: "88px", textAlign: "center",
                     padding: "1px 0", boxSizing: "border-box",
@@ -7444,7 +7445,7 @@ app.registerExtension({
                     b.style.background = "rgba(127,127,127,0.3)";
                 });
                 b.addEventListener("mouseleave", () => {
-                    b.style.background = PAL.rest;
+                    b.style.background = S.PAL.rest;
                 });
                 b.title = kw
                     ? `Load this take's settings into groups whose name `
@@ -7511,8 +7512,8 @@ app.registerExtension({
 
                 // this node's own pin options, keyword or not
                 const savedPin = tlSavedPinState(wf, node.id);
-                const pinChanges = savedPin !== undefined && psWidget
-                    && psWidget.value !== savedPin;
+                const pinChanges = savedPin !== undefined && S.psWidget
+                    && S.psWidget.value !== savedPin;
                 let pinRole = "cleared";
                 if (pinChanges) {
                     try {
@@ -7557,7 +7558,7 @@ app.registerExtension({
                 const plan = tlPlanRestore(wf, root, keyword, node.id,
                                            true, skipWords, go.only);
                 if (pinChanges && go.pin) {
-                    psWidget.value = savedPin;
+                    S.psWidget.value = savedPin;
                     void refresh();
                 }
                 const left = plan.skipped.length + plan.missing.length;
@@ -7571,55 +7572,55 @@ app.registerExtension({
             }
 
             // ---- wiring ----------------------------------------------
-            const prevCallback = seqWidget.callback;
-            seqWidget.callback = function (...args) {
-                const r = prevCallback?.apply(this, args);
+            S.prevCallback = S.seqWidget.callback;
+            S.seqWidget.callback = function (...args) {
+                const r = S.prevCallback?.apply(this, args);
                 void refresh();
                 return r;
             };
             // live re-render while typing in the textarea
-            let typeTimer = null;
-            (seqWidget.element ?? seqWidget.inputEl)?.addEventListener("input", () => {
-                clearTimeout(typeTimer);
-                typeTimer = setTimeout(() => void refresh(), 400);
+            S.typeTimer = null;
+            (S.seqWidget.element ?? S.seqWidget.inputEl)?.addEventListener("input", () => {
+                clearTimeout(S.typeTimer);
+                S.typeTimer = setTimeout(() => void refresh(), 400);
             });
-            const onConfigure = node.onConfigure;
+            S.onConfigure = node.onConfigure;
             node.onConfigure = function () {
-                const r = onConfigure?.apply(this, arguments);
+                const r = S.onConfigure?.apply(this, arguments);
                 // a graph saved while this widget was the run_mode combo
                 // restores "generation"/"upscale"; as a BOOLEAN input
                 // the server would read either string as true
-                if (runModeWidget && typeof runModeWidget.value === "string") {
-                    runModeWidget.value = runModeWidget.value === "upscale";
+                if (S.runModeWidget && typeof S.runModeWidget.value === "string") {
+                    S.runModeWidget.value = S.runModeWidget.value === "upscale";
                 }
                 void refresh();
                 return r;
             };
-            const onRemoved = node.onRemoved;
+            S.onRemoved = node.onRemoved;
             node.onRemoved = function () {
-                cancelAnimationFrame(rafId);
-                clearInterval(durPoll);
-                rulerRO.disconnect();
-                themeMO.disconnect();
+                cancelAnimationFrame(S.rafId);
+                clearInterval(S.durPoll);
+                S.rulerRO.disconnect();
+                S.themeMO.disconnect();
                 TL_REGISTRY.delete(node.id);
                 TL_SPACE.delete(node);
-                window.removeEventListener("wheel", onTimelineWheel,
+                window.removeEventListener("wheel", S.onTimelineWheel,
                                            { capture: true });
                 stopGapClock();
-                dropProgress();
-                for (const v of vids) {
+                S.dropProgress();
+                for (const v of S.vids) {
                     v.pause();
                     v.removeAttribute("src");
                     v.load();
                 }
-                return onRemoved?.apply(this, arguments);
+                return S.onRemoved?.apply(this, arguments);
             };
 
             // picker (and thereby seam-popup candidates) scoped by the
             // base_folder widget; re-filtered live when it changes. The
             // node's own preview file lives in that folder too -- hide
             // it, it is a cut, not a source clip.
-            let allPickerClips = [];
+            S.allPickerClips = [];
             function populatePicker() {
                 const folder = folderValue();
                 const pv = (folder ? folder + "/" : "") +
@@ -7629,11 +7630,11 @@ app.registerExtension({
                 // hide our own working files (this node's preview under
                 // its configured name, and any magik_h3_* preview file
                 // other nodes drop beside the clips)
-                const shown = allPickerClips.filter((c) =>
+                const shown = S.allPickerClips.filter((c) =>
                     c !== pv &&
                     !c.split("/").pop().startsWith("magik_h3_") &&
                     (!folder || c.startsWith(folder + "/")));
-                picker.replaceChildren(...shown.map((c) => {
+                S.picker.replaceChildren(...shown.map((c) => {
                     const o = document.createElement("option");
                     o.value = o.textContent = c;
                     return o;
@@ -7643,15 +7644,15 @@ app.registerExtension({
             // every request, so each call re-lists the folder: this is
             // how the menus learn about takes saved after page load.
             async function rescanPickerClips() {
-                allPickerClips = await tlFetchClipList();
+                S.allPickerClips = await tlFetchClipList();
                 populatePicker();
             }
             void rescanPickerClips();
-            const folderWidget = node.widgets?.find(
+            S.folderWidget = node.widgets?.find(
                 (w) => w.name === "base_folder");
-            if (folderWidget) {
-                const folderCb = folderWidget.callback;
-                folderWidget.callback = function (...args) {
+            if (S.folderWidget) {
+                const folderCb = S.folderWidget.callback;
+                S.folderWidget.callback = function (...args) {
                     const r = folderCb?.apply(this, args);
                     populatePicker();
                     return r;
@@ -7671,14 +7672,14 @@ app.registerExtension({
                 // pinned to (or whose cut the take joins at).
                 const m = p.meta;
                 const st = pinState();
-                let k = tlParentIdx(lastEntries, m, "after",
+                let k = tlParentIdx(S.lastEntries, m, "after",
                     st && st.role !== "prepend" ? pinIdx(st) : -1);
                 if (k >= 0) {
                     return { at: k + 1, parentIdx: k, side: "after",
                              label: "after " + partLabel(k),
-                             tail: k === lastEntries.length - 1 };
+                             tail: k === S.lastEntries.length - 1 };
                 }
-                k = tlParentIdx(lastEntries, m, "before",
+                k = tlParentIdx(S.lastEntries, m, "before",
                     !st ? -1 : st.role === "prepend" ? pinIdx(st)
                         : st.role === "bridge" ? pinIdx(st, true) : -1);
                 if (k >= 0) {
@@ -7686,7 +7687,7 @@ app.registerExtension({
                              label: "before " + partLabel(k),
                              tail: false };
                 }
-                return { at: lastEntries.length, parentIdx: -1,
+                return { at: S.lastEntries.length, parentIdx: -1,
                          side: null, label: "at the end", tail: false };
             }
             function replaceEntry(idx, clip) {
@@ -7758,8 +7759,8 @@ app.registerExtension({
                     : st.role === "bridge" ? pinIdx(st, true) : -1;
                 const pinCut = !st ? null
                     : !tail && st.role === "bridge" ? st.cut2 : st.cut;
-                const i = tlParentIdx(lastEntries, meta, side, pinned);
-                const e = i >= 0 ? lastEntries[i] : null;
+                const i = tlParentIdx(S.lastEntries, meta, side, pinned);
+                const e = i >= 0 ? S.lastEntries[i] : null;
                 if (!e) return null;
                 // delivered coordinates, exactly as tlDeriveSeam maps
                 // them: the clip's own pinned head offsets the join
@@ -7846,11 +7847,11 @@ app.registerExtension({
             // A clip's name for a message, saying which part it is when
             // the file stands in the cut more than once.
             function partLabel(i) {
-                const e = lastEntries[i];
+                const e = S.lastEntries[i];
                 if (!e?.clip) return "";
-                const n = lastEntries.filter((x) => x.clip === e.clip).length;
+                const n = S.lastEntries.filter((x) => x.clip === e.clip).length;
                 return clipBase(e.clip) + (n < 2 ? ""
-                    : ` (part ${tlOccOf(lastEntries, i) + 1}/${n})`);
+                    : ` (part ${tlOccOf(S.lastEntries, i) + 1}/${n})`);
             }
 
             async function placeClip(clip, meta) {
@@ -7865,7 +7866,7 @@ app.registerExtension({
                     // elsewhere is a different position in the cut now,
                     // and must not be silently removed.
                     const held = tlOccupant(
-                        lastEntries, aim.parentIdx,
+                        S.lastEntries, aim.parentIdx,
                         aim.side === "after" ? "after" : "before",
                         linkedMeta);
                     if (held && held.entry.clip !== clip) {
@@ -7898,9 +7899,9 @@ app.registerExtension({
             // just left it, beats the derived seam -- the same rule
             // refresh() plays by).
             function parentShift(aim, meta) {
-                const p = lastEntries[aim.parentIdx];
+                const p = S.lastEntries[aim.parentIdx];
                 if (!p || p.gap != null || !p.meta) return 0;
-                const now = tlParseSequence(seqWidget.value)[aim.parentIdx];
+                const now = tlParseSequence(S.seqWidget.value)[aim.parentIdx];
                 if (aim.side === "before") {
                     const will = now?.enterOverride
                         ?? tlDeriveSeam(meta, p.meta).enterR ?? 0;
@@ -7912,7 +7913,7 @@ app.registerExtension({
                 return (p.exit ?? end) - will;
             }
             function insertFilling(aim, clip, meta) {
-                const es = lastEntries;
+                const es = S.lastEntries;
                 const ls = currentLines();
                 const map = entryLines();
                 let at = aim.at >= map.length ? ls.length : map[aim.at];
@@ -7950,13 +7951,13 @@ app.registerExtension({
                 // differently-repaired preview is judging the wrong thing
                 fixOpts: () => fixOpts(),
                 crf: () => crfValue(),
-                has: (clip) => lastEntries.some((e) => e.clip === clip),
+                has: (clip) => S.lastEntries.some((e) => e.clip === clip),
                 // What this cut plays of a clip: the part `part` names,
                 // or the clip when it stands in the cut once; null when
                 // that is not one entry. The Result Preview shows a
                 // take's neighbours to these edges (rpFarCuts).
                 partSpan: (clip, part) => {
-                    const es = lastEntries.filter((e) => e.gap == null
+                    const es = S.lastEntries.filter((e) => e.gap == null
                         && e.clip === clip);
                     const e = part ? es.find((x) => x.part === part)
                         : es.length === 1 ? es[0] : null;
@@ -7973,9 +7974,9 @@ app.registerExtension({
                 // timeline in place, instead of keeping a second copy
                 // that the export would then ignore.
                 joinAt: (leftClip, rightClip) => {
-                    for (let i = 1; i < lastEntries.length; i++) {
-                        if (lastEntries[i - 1].clip === leftClip
-                                && lastEntries[i].clip === rightClip) {
+                    for (let i = 1; i < S.lastEntries.length; i++) {
+                        if (S.lastEntries[i - 1].clip === leftClip
+                                && S.lastEntries[i].clip === rightClip) {
                             return i;
                         }
                     }
@@ -7990,7 +7991,7 @@ app.registerExtension({
                 // here. Applied AFTER placement, because until the take
                 // is in the sequence there is no join to attach them to.
                 offer: async (clip, seamOpts) => {
-                    if (lastEntries.some((e) => e.clip === clip)) {
+                    if (S.lastEntries.some((e) => e.clip === clip)) {
                         return "already in the timeline";
                     }
                     const meta = await tlClipMeta(clip);
@@ -8002,10 +8003,10 @@ app.registerExtension({
                         : msg;
                 },
                 forget: (clip) => {
-                    allPickerClips = allPickerClips.filter(
+                    S.allPickerClips = S.allPickerClips.filter(
                         (c) => c !== clip);
                     populatePicker();
-                    const idx = lastEntries.findIndex(
+                    const idx = S.lastEntries.findIndex(
                         (e) => e.clip === clip);
                     if (idx >= 0) removeEntry(idx);
                 },

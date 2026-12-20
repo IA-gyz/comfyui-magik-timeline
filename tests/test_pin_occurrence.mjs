@@ -48,7 +48,11 @@ const liftConst = (name) => {
 const answers = [];
 const asked = [];
 const cuts = [];
+// Increment 5b moved buildTimeline's state locals into one S object; the
+// lifted functions read S.NAME, so the stubs below populate S instead of
+// declaring same-named locals.
 const body = [
+    "const S = {};",
     ...["TL_LINE_RE", "TL_GAP_RE", "TL_LOOP_RE", "TL_OPTS_RE", "TL_SEAM_KEYS",
         "TL_SEAM_ORDER", "TL_TRUE", "TL_FALSE", "TL_PART_KEY", "TL_PART_RE",
         "TL_GROUP", "TL_WINDOW_PHASE"].map(liftConst),
@@ -64,19 +68,20 @@ const body = [
     "let nextId = 0;",
     "function tlNewPart(taken) { let id; do { id = 'p' + (++nextId); } "
     + "while (taken.has(id)); return id; }",
-    "const psWidget = { value: '' };",
-    "const seqWidget = { value: '' };",
-    "function setPinState(st) { psWidget.value = st ? JSON.stringify(st) : ''; }",
+    "S.psWidget = { value: '' };",
+    "S.seqWidget = { value: '' };",
+    "function setPinState(st) { S.psWidget.value = st ? JSON.stringify(st) : ''; }",
     "function setCut(i, c) { cuts.push([i, c]); }",
     "function clipBase(c) { return String(c).split('/').pop(); }",
     "function tlNoteEdit() {}",
     "function loopOn() { return false; }",
     "function setLoop() {}",
-    "let lastEntries = [];",
+    "S.lastEntries = [];",
     // the sequence text follows the rendered entries, as refresh keeps it
-    "function render(es) { lastEntries = es; nextId = 0;"
-    + " seqWidget.value = es.map(tlFormatLine).join('\\n'); }",
-    "return { psWidget, seqWidget, render, pinState, pinIdx, pinRoleAt,"
+    "function render(es) { S.lastEntries = es; nextId = 0;"
+    + " S.seqWidget.value = es.map(tlFormatLine).join('\\n'); }",
+    "return { psWidget: S.psWidget, seqWidget: S.seqWidget, render,"
+    + " pinState, pinIdx, pinRoleAt,"
     + " pinHasRoleAt, impliesLoop, pinName, togglePinAt, syncPinCut, tlParentIdx,"
     + " tlJoinFits, tlTakePart, setBridge, reconcileParentCut, tlDedupeParts };",
 ].join("\n");

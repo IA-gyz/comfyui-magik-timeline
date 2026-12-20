@@ -1,7 +1,7 @@
 # Frontend refactor plan — h3_mctx_ui.js
 
-Status: increments 1–4 landed, plus 5a (2026-12-20). This doc is the
-map and the order for the remaining work.
+Status: increments 1–4 landed, plus 5a and 5b (2026-12-20). Only 5c
+remains. This doc is the map and the order for the remaining work.
 
 **Rule for every increment: code moves stay verbatim.** This pack is a
 port of comfyui-obvpm-timeline; every extraction increases divergence
@@ -12,7 +12,7 @@ in) keep future upstream merges reviewable.
 
 | File | Lines | Role |
 |---|---|---|
-| `web/h3_mctx_ui.js` | 8,018 | entry point: loader/save UI, dialogs, timeline |
+| `web/h3_mctx_ui.js` | 8,019 | entry point: loader/save UI, dialogs, timeline |
 | `web/h3_result_preview.js` | 1,631 | the H3 MCtx Result Preview + its two extensions *(extracted, inc. 2)* |
 | `web/h3_player.js` | 1,239 | player bar + `LiveClip` |
 | `web/h3_mctx_drop.js` | 333 | drop-resolution helpers + the drop extension |
@@ -43,8 +43,9 @@ Function bodies are not executed by any of these. **A browser session on
 the dev ComfyUI (`.dev-comfyui`) is the final gate before an increment
 ships**: load the timeline workflow and exercise the touched surface.
 
-## h3_mctx_ui.js section map (post increment 5a; line numbers ±1 after
-the increment-5a import insertion)
+## h3_mctx_ui.js section map (post increment 5b; line numbers below the
+timeline block's first body statement shift +1 from the increment-5b
+`const S = {};` insertion)
 
 | Lines | Section | Notes |
 |---|---|---|
@@ -56,7 +57,7 @@ the increment-5a import insertion)
 | 732–1063 | spacebar play/pause | `TL_FPS` 707, `TL_COLORS`, `TL_ROLE`, `TL_REGISTRY`, `TL_SPACE` |
 | 1064–1589 | cutting | the lineage accessors `tlPins`/`tlExtendParent`/`tlPrependChild` (exported for the seam module); `tlClipDims`/`tlFileDims`/`tlFetchClipList` exported (inc. 5a) |
 | 1590–1759 | `themePalette` + palette helpers | exported; used by the dialogs |
-| 1761–8018 | `registerExtension`: the timeline node UI @1761 | ~6,258 lines; uses everything above |
+| 1761–8019 | `registerExtension`: the timeline node UI @1761 | ~6,259 lines; uses everything above; `buildTimeline`'s state now lives in one `S` object (inc. 5b) |
 
 Everything from the old MAGIK_H3ResultPreview banner onward now lives in
 `web/h3_result_preview.js` (the rp* cluster, `buildResultPreview`,
@@ -149,11 +150,41 @@ Main gains five exports (`viewRoute`, `TL_DRAG_MIME`, `tlClipDims`,
 `tlFileDims`, `tlFetchClipList`). Benign cycle #3, documented in the
 module header.
 
-**Increment 5b/5c — the remaining 161 nested functions** stay in the
-block until the state-object surgery: convert the shared mutable state
-(`lastEntries`, `cumStarts`, `vids`, `act`, …) into state object(s),
-then lift clusters as factories `buildX(state)` returning their
-functions. This is wide-reaching surgery over ~6,200 lines with no
-mechanical verification short of a browser: per the original plan it is
-its own supervised project, browser verification at every step, and it
-is NOT attempted autonomously here.
+**Landed — increment 5b (2026-12-20):** buildTimeline's shared mutable
+state moved into one object: `const S = {};` at the top of the body,
+the 141 state locals converted to `S.NAME = ...` assignments, and every
+bare reference renamed `S.NAME` (`h3_mctx_ui.js` 8,018 → 8,019 lines;
++1 for the `S` declaration — no code moved between files). The rename
+is lexer-driven: strings, comments and regex literals are skipped,
+`${...}` inside templates is treated as code, and property accesses
+(`.NAME`) are untouched. Hazards were audited before the surgery, not
+after: zero destructuring declarations, zero no-init `let`s, and zero
+shadowing — no parameter, default-value or destructuring binding of any
+nested function captures a state name (a dedicated binding-position scan
+over every param list found none; the six default-parameter hits, e.g.
+`es = lastEntries`, are USES of state, which the rename handles
+correctly). Seven spots needed hand-fixes because the rename makes them
+syntax errors: two CSS style keys (`minHeight: "90px"`,
+`minHeight: "76px"`), four drop-payload keys (`act:`), and one shorthand
+(`{ minHeight }` → `{ minHeight: S.minHeight }`, a semantic no-op).
+Verification: a reverse transform (delete the `S` line, re-add the
+recorded keywords, un-rename `S.NAME`, fold the shorthand back) is
+byte-identical to the pre-5b file — the surgery is provably a pure
+rename/decl conversion — and a bare-reference scan of the converted file
+leaves exactly the seven reviewed key spots. The four lift-based `.mjs
+harnesses now stub the state they touch through `S` (test_split:
+`psWidget`/`seqWidget`/`lastEntries`/`cumStarts`; test_delete_leaves_gap:
+`seqWidget`/`lastEntries`; test_move_in_time: `seqWidget`; test_pin_occurrence:
+`psWidget`/`seqWidget`/`lastEntries`). Full battery green: node --check,
+5/5 `.mjs`, web smoke (11 modules, 6 extensions), 329 unittest OK. The
+browser pass remains the final gate before this ships with a release.
+
+**Increment 5c — the remaining 161 nested functions** stay in the block
+until the cluster extraction: with the state in one `S` object, clusters
+can lift as factories `buildX(S)` returning their functions (or receive
+the state object they capture), instead of dragging 141 locals. The
+surgery that made this possible is landed and mechanically verified;
+what remains is the dependency wiring across clusters, which cannot be
+browser-verified here: per the original plan it stays its own supervised
+project, browser verification at every step, and it is NOT attempted
+autonomously here.

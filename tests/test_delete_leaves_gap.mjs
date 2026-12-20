@@ -37,18 +37,22 @@ const liftConst = (name) => {
 };
 
 const st = { seq: "", loop: false };
+// Increment 5b moved buildTimeline's state locals into one S object; the
+// lifted functions read S.NAME, so the stubs below populate S instead of
+// declaring same-named locals.
 const body = [
+    "const S = {};",
     ...["TL_LINE_RE", "TL_GAP_RE", "TL_LOOP_RE", "TL_OPTS_RE", "TL_SEAM_KEYS",
         "TL_SEAM_ORDER", "TL_TRUE", "TL_FALSE", "TL_PART_KEY", "TL_PART_RE"]
         .map(liftConst),
     ...["tlIsEntryLine", "tlSplitSeamOpts", "tlFormatSeamOpts", "tlParseSequence",
         "tlFormatLine", "tlPins", "tlExtendParent", "tlPrependChild", "tlDeriveSeam",
         "currentLines", "entryLines", "removeEntry", "deleteClip"].map(lift),
-    "const seqWidget = { get value() { return st.seq; } };",
+    "S.seqWidget = { get value() { return st.seq; } };",
     "function setSequence(text) { st.seq = text; }",
     "function loopOn() { return st.loop; }",
-    "let lastEntries = [];",
-    "function render(es) { lastEntries = es; }",
+    "S.lastEntries = [];",
+    "function render(es) { S.lastEntries = es; }",
     "return { tlParseSequence, tlDeriveSeam, deleteClip, render };",
 ].join("\n");
 const ui = new Function("st", "specHandover", body)(st, specHandover);

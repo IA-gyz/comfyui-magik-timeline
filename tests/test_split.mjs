@@ -40,7 +40,11 @@ const liftConst = (name) => {
 // toggle here; the rendered entries and each one's start frame are the
 // panel's own `lastEntries` / `cumStarts`, set through `render`
 const st = { seq: "", frame: null, snap: true };
+// Increment 5b moved buildTimeline's state locals into one S object; the
+// lifted functions read S.NAME, so the stubs below populate S instead of
+// declaring same-named locals.
 const body = [
+    "const S = {};",
     ...["TL_LINE_RE", "TL_GAP_RE", "TL_LOOP_RE", "TL_OPTS_RE", "TL_SEAM_KEYS",
         "TL_SEAM_ORDER", "TL_TRUE", "TL_FALSE", "TL_PART_KEY", "TL_PART_RE",
         "TL_GROUP", "TL_WINDOW_PHASE", "tlCutPhase"].map(liftConst),
@@ -53,16 +57,16 @@ const body = [
     "let nextId = 0;",
     "function tlNewPart(taken) { let id; do { id = 'p' + (++nextId); } "
     + "while (taken.has(id)); return id; }",
-    "const psWidget = { value: '' };",
-    "const seqWidget = { get value() { return st.seq; } };",
+    "S.psWidget = { value: '' };",
+    "S.seqWidget = { get value() { return st.seq; } };",
     "function setSequence(text) { st.seq = text; }",
     "function displayFrame() { return st.frame; }",
     "function snapOn() { return st.snap; }",
-    "let lastEntries = [], cumStarts = [];",
-    "function render(es, starts) { lastEntries = es; cumStarts = starts;"
+    "S.lastEntries = []; S.cumStarts = [];",
+    "function render(es, starts) { S.lastEntries = es; S.cumStarts = starts;"
     + " nextId = 0; }",
     "return { tlParseSequence, tlDeriveSeam, playheadSplit, applyPlayheadSplit,"
-    + " render, psWidget };",
+    + " render, psWidget: S.psWidget };",
 ].join("\n");
 const ui = new Function("st", "specHandover", body)(st, specHandover);
 

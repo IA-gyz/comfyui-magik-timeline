@@ -39,7 +39,11 @@ const liftConst = (name) => {
 };
 
 const seqWidget = { value: "" };
+// Increment 5b moved buildTimeline's state locals into one S object; the
+// lifted functions read S.seqWidget, so the body aliases the widget param.
 const body = [
+    "const S = {};",
+    "S.seqWidget = seqWidget;",
     ...["TL_LINE_RE", "TL_GAP_RE", "TL_LOOP_RE", "TL_OPTS_RE", "TL_SEAM_KEYS",
         "TL_SEAM_ORDER", "TL_TRUE", "TL_FALSE", "TL_PART_KEY",
         "TL_PART_RE"].map(liftConst),
