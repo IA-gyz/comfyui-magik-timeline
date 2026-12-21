@@ -17,6 +17,7 @@ import {
     tlProgressBar, tlSelectable, tlTakePart, tlWheelToCanvas,
 } from "./h3_mctx_ui.js";
 import { tlDeriveSeam, tlSeamCapability, tlSeamDialog } from "./h3_seam_dialogs.js";
+import { tlAskChoice } from "./h3_load_dialog.js";
 
 // ================= MAGIK_H3ResultPreview: mini lineage timeline =============
 // A run finishes -> the Python node returns {clip, parent, relation,
@@ -1436,7 +1437,18 @@ function buildResultPreview(node) {
     });
     delBtn.addEventListener("click", async () => {
         if (!current) return;
-        if (!confirm(`Delete ${current.clip}? Its sidecar, recorded \nreferences and conditioning cache go with it.`)) return;
+        // tlAskChoice, never window.confirm: the load dialog's own
+        // header documents that confirm "is not implemented at all in
+        // some hosts", where this used to throw and silently delete
+        // nothing
+        const go = await tlAskChoice({
+            title: "Delete take?",
+            message: `${current.clip} -- its sidecar, recorded references `
+                + `and conditioning cache go with it.`,
+            yes: "Delete",
+            no: "Keep",
+        });
+        if (!go) return;
         try {
             const resp = await api.fetchApi("/magik/h3/delete_take", {
                 method: "POST",

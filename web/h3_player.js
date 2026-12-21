@@ -18,6 +18,8 @@
 // Sound and loop are per viewer conveniences, kept in this browser
 // (localStorage; a private window simply starts from the defaults).
 
+import { tldbg } from "./h3_debug.js";
+
 const KEY = "magik.h3.player";
 const FPS_DEFAULT = 24;
 // Keeping members on the clock. A seek is costly here -- our files have
@@ -1075,6 +1077,9 @@ export class LiveClip extends EventTarget {
             bytes = new Uint8Array(bin.length);
             for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         } catch (err) {
+            // a malformed or missing step image used to vanish without
+            // a trace; a stalled live preview should be diagnosable
+            tldbg("live preview: step image not decodable", err);
             return;
         }
         const place = this.currentTime;
@@ -1226,14 +1231,19 @@ async function decodeFrames(bytes, mime) {
     const n = dec.tracks.selectedTrack?.frameCount ?? 1;
     const frames = [];
     let t = 0;
-    for (let i = 0; i < Math.max(1, n); i++) {
-        const { image } = await dec.decode({ frameIndex: i });
-        const d = (image.duration ?? 0) / 1e6 || 1 / 12;
-        const bitmap = await createImageBitmap(image);
-        image.close();
-        frames.push({ bitmap, t, d });
-        t += d;
+    try {
+        for (let i = 0; i < Math.max(1, n); i++) {
+            const { image } = await dec.decode({ frameIndex: i });
+            const d = (image.duration ?? 0) / 1e6 || 1 / 12;
+            const bitmap = await createImageBitmap(image);
+            image.close();
+            frames.push({ bitmap, t, d });
+            t += d;
+        }
+    } finally {
+        // a mid-decode failure used to skip dec.close() and leak the
+        // decoder (and its buffers) until GC
+        dec.close();
     }
-    dec.close();
     return frames;
 }

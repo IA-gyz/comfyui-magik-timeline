@@ -677,7 +677,8 @@ def source_crf(path, default=None):
     """
     import av
     try:
-        key = (os.path.abspath(path), os.stat(path).st_mtime_ns)
+        st = os.stat(path)
+        key = (os.path.abspath(path), st.st_mtime_ns, st.st_size)
     except OSError:
         return default
     if key in _CRF_CACHE:
@@ -1745,7 +1746,12 @@ class MAGIK_H3Assemble:
             except OSError:
                 pass
         if wrote is None:
-            MAGIK_H3SaveVideoWithMCtx._encode_mp4(out_path, images, audio, crf)
+            # through the build's temp name and an atomic rename, like
+            # the smart-cut path above: a crash used to leave a
+            # truncated file under the FINAL name, where latest_result
+            # would adopt it as the newest take
+            MAGIK_H3SaveVideoWithMCtx._encode_mp4(tmp, images, audio, crf)
+            replace_when_free(tmp, out_path)
             wrote = "re-encoded"
 
         _LOG.info("magik.h3: assembled %d clips -> %s (%d frames, %.1fs%s, "

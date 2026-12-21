@@ -7561,6 +7561,10 @@ app.registerExtension({
                     S.psWidget.value = savedPin;
                     void refresh();
                 }
+                // one undo step for the whole load, like every other
+                // programmatic edit here -- without it the next Ctrl+Z
+                // pops one action too far (tlNoteEdit's contract)
+                tlNoteEdit();
                 const left = plan.skipped.length + plan.missing.length;
                 const bits = [`${plan.changes.length} value(s) on `
                     + `${plan.applied.length} node(s)`];

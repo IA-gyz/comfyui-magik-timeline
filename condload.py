@@ -48,7 +48,31 @@ def load_for_clip(video_path):
             "refine on. It was saved with save_conditioning off or with "
             "no conditioning wired, or the .cond was deleted. The take is "
             "fine; it just cannot be refined." % name)
-    conditioning, _meta = condstore.load_conditioning(
+    conditioning, meta = condstore.load_conditioning(
         condstore.cond_path(video_path))
+    # The .cond is saved PAIRED to the take: nodes_save stores the
+    # video's content hash as self_id. Refining on an unpaired .cond
+    # conditions on whatever the file held, silently, after the take
+    # was re-encoded or swapped -- the mctx loader refuses the same
+    # scenario at its sidecar pairing check, so this route refuses too.
+    # A meta without self_id predates the pairing and cannot be
+    # checked: it passes, as before.
+    saved_id = meta.get("self_id")
+    if saved_id is not None:
+        from .nodes_load import _cached_hash
+        try:
+            actual = _cached_hash(video_path)
+        except OSError as exc:
+            raise ValueError(
+                "%s's .cond pairs with a take that is no longer where it "
+                "was saved (%s), so the pairing cannot be verified."
+                % (name, exc))
+        if saved_id != actual:
+            raise ValueError(
+                "%s's .cond does not pair with the video: it was "
+                "re-encoded, edited or swapped since the take was saved, "
+                "and a refine would condition on the wrong thing. The "
+                "take is still playable; re-save it with conditioning "
+                "wired to make it refinable." % name)
     _LOG.info("magik.h3: %s -- conditioning from its .cond", name)
     return conditioning

@@ -83,7 +83,8 @@ def source_colour(path):
     and footage that says nothing)."""
     import av
     try:
-        key = (os.path.abspath(path), os.stat(path).st_mtime_ns)
+        st = os.stat(path)
+        key = (os.path.abspath(path), st.st_mtime_ns, st.st_size)
     except OSError:
         return COLOUR_BT709
     if key not in _COLOUR_CACHE:

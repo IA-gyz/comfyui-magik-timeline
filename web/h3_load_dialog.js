@@ -316,6 +316,9 @@ export function tlLoadDialog({ clip, keyword, plan, pinRole }) {
             if (ev.key === "Escape") { ev.stopPropagation(); close(null); }
             else if (ev.key === "Enter") {
                 ev.stopPropagation();
+                // Enter answers the FOCUSED button: Tab-to-Cancel then
+                // Enter used to accept and apply the settings
+                if (document.activeElement === cancel) { close(null); return; }
                 if (!ok.disabled) accept();
             }
         }
@@ -395,7 +398,14 @@ export function tlAskChoice({ title, message, yes, no }) {
         };
         function onKey(ev) {
             if (ev.key === "Escape") { ev.stopPropagation(); close(false); }
-            else if (ev.key === "Enter") { ev.stopPropagation(); close(true); }
+            else if (ev.key === "Enter") {
+                ev.stopPropagation();
+                // Enter answers the FOCUSED button: this handler used to
+                // map every Enter to YES, so Tab-to-"no" + Enter ran the
+                // destructive branch while the note recorded a refusal
+                if (document.activeElement === noBtn) close(false);
+                else close(true);
+            }
         }
         document.addEventListener("keydown", onKey, true);
         overlay.addEventListener("mousedown", (ev) => {

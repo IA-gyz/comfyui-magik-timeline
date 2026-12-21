@@ -898,8 +898,21 @@ def _build_preview(sequence, crf, probe=False, base_folder="",
     out_path, meta_path, name, sub = _preview_paths(base_folder,
                                                     preview_filename)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    current = (os.path.isfile(out_path)
-               and _read_meta(meta_path).get("key") == key)
+    # The meta key alone vouches for the NAME, not the CONTENT: a build
+    # killed mid-write can leave a truncated file under the final name
+    # with the old meta intact, and a key-only check would serve that
+    # corrupt file as cached forever (export would then promote it as a
+    # successful full cut). The size recorded at write time is the cheap
+    # content check -- the same trick levellock's cache uses. Meta
+    # written before it existed lacks "size" and forces one rebuild:
+    # the self-healing direction.
+    meta = _read_meta(meta_path)
+    try:
+        size = os.path.getsize(out_path)
+    except OSError:
+        size = None
+    current = (size is not None and meta.get("key") == key
+               and size == meta.get("size"))
     if current or probe:
         return name, sub, starts, total, current, key
 
@@ -1196,8 +1209,12 @@ def _build_preview(sequence, crf, probe=False, base_folder="",
             frames.append(imgs[e["enter"]:hi])
             prog.step(1.0, "re-encoding %s" % _short(e))
         prog.emit("assembling")
+        # through this build's OWN temp name and an atomic rename, like
+        # the smart-cut path above: a crash used to leave a truncated
+        # file under the FINAL name, which the cache then vouched for
         MAGIK_H3SaveVideoWithMCtx._encode_mp4(
-            out_path, torch.cat(frames, dim=0), audio, crf)
+            tmp, torch.cat(frames, dim=0), audio, crf)
+        na.replace_when_free(tmp, out_path)
         prog.step(1.0, "assembling")
     finally:
         # a build that failed part-way leaves its own temp file behind
@@ -1207,8 +1224,11 @@ def _build_preview(sequence, crf, probe=False, base_folder="",
                 os.remove(tmp)
         except OSError:
             pass
-    with open(meta_path, "w", encoding="utf-8") as f:
-        json.dump({"key": key, "starts": starts, "total": total}, f)
+    meta_tmp = meta_path + ".tmp"
+    with open(meta_tmp, "w", encoding="utf-8") as f:
+        json.dump({"key": key, "starts": starts, "total": total,
+                   "size": os.path.getsize(out_path)}, f)
+    os.replace(meta_tmp, meta_path)
     return name, sub, starts, total, True, key
 
 
@@ -1395,6 +1415,18 @@ def _fix_opts(data):
     return out
 
 
+def _crf_of(data):
+    """The route's crf, clamped to the widgets' own declared range.
+
+    The Timeline and Save nodes declare crf as ("INT", min 0, max 51),
+    so the API must not offer a range the UI cannot produce: libx264
+    accepts crf>51 (degenerate output at best) and rejects crf<0 when
+    the encoder opens. Clamping mirrors _fix_opts' treatment of the
+    sibling options.
+    """
+    return max(0, min(51, int(data.get("crf", 19))))
+
+
 def register():
     from aiohttp import web
     from server import PromptServer
@@ -1409,7 +1441,7 @@ def register():
             name, sub, starts, total, cached, key = await asyncio.to_thread(
                 functools.partial(
                     build_preview, str(data.get("sequence", "")),
-                    int(data.get("crf", 19)), bool(data.get("probe", False)),
+                    _crf_of(data), bool(data.get("probe", False)),
                     str(data.get("base_folder", "")), target,
                     on_progress=(None if data.get("probe")
                                  else _progress_sink(target)),
@@ -1426,10 +1458,16 @@ def register():
             _LOG.debug("magik.h3: preview_cut on an empty sequence")
             return web.json_response(
                 {"error": "the sequence is empty"}, status=400)
+        except ValueError as exc:
+            # client-side: bad JSON body, malformed sequence, out-of-
+            # range input -- the request was wrong, not the server
+            return web.json_response({"error": str(exc)}, status=400)
         except Exception as exc:
+            # server-side: an encoder or disk fault. A 400 told the
+            # caller its request was bad, which it was not.
             _LOG.exception("magik.h3: preview_cut failed: %s: %s",
                            type(exc).__name__, exc)
-            return web.json_response({"error": str(exc)}, status=400)
+            return web.json_response({"error": str(exc)}, status=500)
 
     @PromptServer.instance.routes.post("/magik/h3/export")
     async def _export(request):
@@ -1441,7 +1479,7 @@ def register():
             rel, cached = await asyncio.to_thread(
                 functools.partial(
                     export_cut, str(data.get("sequence", "")),
-                    int(data.get("crf", 19)),
+                    _crf_of(data),
                     str(data.get("base_folder", "")), target,
                     str(data.get("export_filename_prefix", "") or "full"),
                     on_progress=_progress_sink(target),
@@ -1454,10 +1492,16 @@ def register():
             _LOG.debug("magik.h3: export on an empty sequence")
             return web.json_response(
                 {"error": "the sequence is empty"}, status=400)
+        except ValueError as exc:
+            # client-side: bad JSON body, malformed sequence, out-of-
+            # range input -- the request was wrong, not the server
+            return web.json_response({"error": str(exc)}, status=400)
         except Exception as exc:
+            # server-side: an encoder or disk fault. A 400 told the
+            # caller its request was bad, which it was not.
             _LOG.exception("magik.h3: export failed: %s: %s",
                            type(exc).__name__, exc)
-            return web.json_response({"error": str(exc)}, status=400)
+            return web.json_response({"error": str(exc)}, status=500)
 
     @PromptServer.instance.routes.post("/magik/h3/seam_levels")
     async def _seam_levels(request):
@@ -1477,10 +1521,16 @@ def register():
             _LOG.debug("magik.h3: seam_levels on an empty sequence")
             return web.json_response(
                 {"error": "the sequence is empty"}, status=400)
+        except ValueError as exc:
+            # client-side: bad JSON body, malformed sequence, out-of-
+            # range input -- the request was wrong, not the server
+            return web.json_response({"error": str(exc)}, status=400)
         except Exception as exc:
+            # server-side: a decoder or disk fault. A 400 told the
+            # caller its request was bad, which it was not.
             _LOG.exception("magik.h3: seam_levels failed: %s: %s",
                            type(exc).__name__, exc)
-            return web.json_response({"error": str(exc)}, status=400)
+            return web.json_response({"error": str(exc)}, status=500)
 
     @PromptServer.instance.routes.post("/magik/h3/video_workflow")
     async def _video_workflow(request):
@@ -1490,10 +1540,13 @@ def register():
             found = await asyncio.to_thread(
                 video_workflow, str(data.get("path", "")))
             return web.json_response(found or {})
+        except ValueError as exc:
+            # client-side: escapes, not-found, bad JSON body
+            return web.json_response({"error": str(exc)}, status=400)
         except Exception as exc:
             _LOG.exception("magik.h3: video_workflow failed: %s: %s",
                            type(exc).__name__, exc)
-            return web.json_response({"error": str(exc)}, status=400)
+            return web.json_response({"error": str(exc)}, status=500)
 
     @PromptServer.instance.routes.post("/magik/h3/clip_meta")
     async def _clip_meta(request):
@@ -1504,11 +1557,15 @@ def register():
             identity = data.get("identity", True) is not False
             found = await asyncio.to_thread(plain_clip_meta, clip, identity)
             return web.json_response(found or {})
-        except Exception as exc:
+        except ValueError as exc:
             # info, not exception: asking about a clip that has since been
             # moved is ordinary, and the caller degrades to "no meta"
             _LOG.info("magik.h3: clip_meta failed: %s", exc)
             return web.json_response({"error": str(exc)}, status=400)
+        except Exception as exc:
+            _LOG.exception("magik.h3: clip_meta failed: %s: %s",
+                           type(exc).__name__, exc)
+            return web.json_response({"error": str(exc)}, status=500)
 
     # A Result Preview opening with nothing from this session: the newest
     # take its Save node writes (nodes_result.latest_result).
@@ -1521,9 +1578,14 @@ def register():
             found = await asyncio.to_thread(
                 latest_result, str(data.get("prefix", "")))
             return web.json_response({"result": found})
-        except Exception as exc:
+        except ValueError as exc:
+            # escape attempts and the like: ordinary, not a server fault
             _LOG.info("magik.h3: latest_result failed: %s", exc)
             return web.json_response({"error": str(exc)}, status=400)
+        except Exception as exc:
+            _LOG.exception("magik.h3: latest_result failed: %s: %s",
+                           type(exc).__name__, exc)
+            return web.json_response({"error": str(exc)}, status=500)
 
     @PromptServer.instance.routes.post("/magik/h3/delete_take")
     async def _delete_take(request):
@@ -1533,10 +1595,15 @@ def register():
             removed = await asyncio.to_thread(
                 delete_take, str(data.get("path", "")))
             return web.json_response({"removed": removed})
+        except ValueError as exc:
+            # client-side: escapes, only-takes, not-found
+            return web.json_response({"error": str(exc)}, status=400)
         except Exception as exc:
+            # server-side: a removal fault. A 400 told the caller its
+            # request was bad, which it was not.
             _LOG.exception("magik.h3: delete_take failed: %s: %s",
                            type(exc).__name__, exc)
-            return web.json_response({"error": str(exc)}, status=400)
+            return web.json_response({"error": str(exc)}, status=500)
 
     _LOG.info("magik.h3: preview/export/delete/workflow routes registered "
               "(/magik/h3/preview_cut, /magik/h3/export, "

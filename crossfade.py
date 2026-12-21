@@ -97,8 +97,10 @@ def load(clip_path, tail=False):
     """
     key = os.path.abspath(clip_path)
     try:
-        # the side is part of the key: one take can carry both
-        key = (key, os.stat(clip_path).st_mtime_ns, bool(tail))
+        # the side is part of the key: one take can carry both; size
+        # joins mtime so a same-instant content swap cannot hit
+        st = os.stat(clip_path)
+        key = (key, st.st_mtime_ns, st.st_size, bool(tail))
     except OSError:
         return None
     if key in _CACHE:

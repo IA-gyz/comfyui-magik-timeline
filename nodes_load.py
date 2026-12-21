@@ -570,7 +570,12 @@ class MAGIK_H3LoadVideoWithMCtx:
 
     @classmethod
     def IS_CHANGED(cls, clip, **_):
-        path = os.path.join(folder_paths.get_output_directory(), clip)
+        try:
+            path = resolve_clip_path(clip)
+        except ValueError:
+            # VALIDATE_INPUTS refuses the run; this needs only a stable
+            # value, and must not resolve anything outside the folder
+            return "invalid-clip"
         parts = []
         for p in (path, mctx.sidecar_path(path)):
             try:
@@ -584,13 +589,16 @@ class MAGIK_H3LoadVideoWithMCtx:
     def VALIDATE_INPUTS(cls, clip, **_):
         if not clip:
             return "no clip selected (the output folder has no videos)"
-        path = os.path.join(folder_paths.get_output_directory(), clip)
-        if not os.path.isfile(path):
-            return "clip not found: %s" % path
+        try:
+            resolve_clip_path(clip)
+        except ValueError as exc:
+            return str(exc)
         return True
 
     def load(self, clip, create_pins="none", pin_window="22"):
-        path = os.path.join(folder_paths.get_output_directory(), clip)
+        # the pack's containment guard, like at its other call sites:
+        # a bare join discards the base on an absolute clip
+        path = resolve_clip_path(clip)
         from comfy_api.input_impl import VideoFromFile
         video = VideoFromFile(path)
         components = video.get_components()

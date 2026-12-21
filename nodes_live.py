@@ -335,8 +335,11 @@ def _send(payload):
         _LOG.debug("magik.h3 live preview: not sent (%s)", exc)
 
 
-# prompt id -> sampling passes so far
+# prompt id -> sampling passes so far. Lock-guarded: a read-modify-write
+# on a module dict -- the executor is single-threaded today, and the pack
+# serialises its preview builds for exactly the same reason.
 _PASSES = {}
+_PASSES_LOCK = threading.Lock()
 
 
 class _LiveWrapper:
@@ -351,10 +354,11 @@ class _LiveWrapper:
         guider = executor.class_obj
         patcher = guider.model_patcher
         rid = run_id()
-        _PASSES[rid] = _PASSES.get(rid, 0) + 1
-        while len(_PASSES) > 64:
-            _PASSES.pop(next(iter(_PASSES)))
-        pass_no = _PASSES[rid]
+        with _PASSES_LOCK:
+            _PASSES[rid] = _PASSES.get(rid, 0) + 1
+            while len(_PASSES) > 64:
+                _PASSES.pop(next(iter(_PASSES)))
+            pass_no = _PASSES[rid]
         decoder = None
         try:
             decoder = _Decoder(self.tiny_vae, patcher.model.latent_format,

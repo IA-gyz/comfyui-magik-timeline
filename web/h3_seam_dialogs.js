@@ -471,7 +471,7 @@ export function tlSeamDialog({ get, set, seams, onChange, onClose, scope }) {
         if (ev.key === "Escape") { ev.stopPropagation(); close(); }
     };
     document.addEventListener("keydown", onKey, true);
-    overlay.addEventListener("click", (ev) => {
+    overlay.addEventListener("mousedown", (ev) => {
         if (ev.target === overlay) close();
     });
     done.addEventListener("click", close);
@@ -634,7 +634,7 @@ export function tlAudioSeamDialog({ get, set, seams, onChange, onClose }) {
         if (ev.key === "Escape") { ev.stopPropagation(); close(); }
     };
     document.addEventListener("keydown", onKey, true);
-    overlay.addEventListener("click", (ev) => {
+    overlay.addEventListener("mousedown", (ev) => {
         if (ev.target === overlay) close();
     });
     done.addEventListener("click", close);

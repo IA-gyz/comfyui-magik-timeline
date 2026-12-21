@@ -624,8 +624,9 @@ def join_cut(parts, out_path, crf, width, height, audio=None):
                     int(p["frames"]), height, width, None, crf)
                 p = dict(p, path=bp)
             pieces.append({"path": p["path"], "from": 0, "to": int(p["frames"])})
+        final_tmp = out_path + ".tmp.mp4"
         try:
-            na._mux_pieces(pieces, out_path, audio)
+            na._mux_pieces(pieces, final_tmp, audio)
             how = "copied"
         except Exception as exc:
             _LOG.warning("magik.h3 render: the segments do not splice (%s); "
@@ -634,9 +635,13 @@ def join_cut(parts, out_path, crf, width, height, audio=None):
             def blocks():
                 for piece in pieces:
                     yield from _file_blocks(piece["path"], piece["to"])
-            nodes_save.encode_mp4_stream(out_path, blocks(), total, height,
+            nodes_save.encode_mp4_stream(final_tmp, blocks(), total, height,
                                          width, audio, crf)
             how = "re-encoded"
+        # atomic into place: a crash used to leave a truncated file
+        # under the FINAL name, where latest_result would adopt it as
+        # the newest take
+        na.replace_when_free(final_tmp, out_path)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     _LOG.info("magik.h3 render: joined %d segment(s)%s into %s, %d frames "
